@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 *.iml
 .gradle
 /local.properties
@@ -13,6 +14,8 @@
 .externalNativeBuild
 .cxx
 local.properties
+=======
+>>>>>>> 6824d4481a65da7d39fe7cb9663c7dd865e48f50
 # Miscellaneous
 *.class
 *.lock
@@ -21,9 +24,12 @@ local.properties
 *.swp
 .buildlog/
 .history
+<<<<<<< HEAD
 /wrapper/
 /gradle
 
+=======
+>>>>>>> 6824d4481a65da7d39fe7cb9663c7dd865e48f50
 
 # Flutter repo-specific
 /bin/cache/
@@ -139,4 +145,7 @@ app.*.symbols
 !**/ios/**/default.perspectivev3
 !/packages/flutter_tools/test/data/dart_dependencies_test/**/.packages
 !/dev/ci/**/Gemfile.lock
+<<<<<<< HEAD
 
+=======
+>>>>>>> 6824d4481a65da7d39fe7cb9663c7dd865e48f50
