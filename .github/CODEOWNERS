@@ -1,0 +1,55 @@
+# Opening a PR automatically requests a review from the owner of each changed path.
+# A = @patrickHany55 (Core & Network)   B = @George-3114 (Game Engine & Voice)
+# C = @Moazdarwishh (Local Data & Offline)   D = @Kandil122 (Firebase & Social)
+# Later rules override earlier ones.
+
+# Default: Member A owns shared setup
+*                                   @patrickHany55
+
+# App shell: A, but each member owns their own routes/providers file
+/lib/app/router/game_routes.dart    @George-3114
+/lib/app/router/data_routes.dart    @Moazdarwishh
+/lib/app/router/social_routes.dart  @Kandil122
+/lib/app/di/game_providers.dart     @George-3114
+/lib/app/di/data_providers.dart     @Moazdarwishh
+/lib/app/di/social_providers.dart   @Kandil122
+
+# Validators: one file per member
+/lib/core/validation/game_validators.dart     @George-3114
+/lib/core/validation/pack_validators.dart     @Moazdarwishh
+/lib/core/validation/profile_validators.dart  @Kandil122
+
+# Domain: shared contracts need every member's review
+/lib/domain/models/                 @patrickHany55 @George-3114 @Moazdarwishh @Kandil122
+/lib/domain/repositories/           @patrickHany55 @George-3114 @Moazdarwishh @Kandil122
+/lib/domain/game/                   @George-3114
+/lib/domain/game/challenge_compare.dart  @Kandil122
+
+# Data layer
+/lib/data/remote/trivia/            @patrickHany55
+/lib/data/remote/firebase/          @Kandil122
+/lib/data/local/                    @Moazdarwishh
+/lib/data/sync/                     @Moazdarwishh
+
+# Services
+/lib/services/voice/                @George-3114
+/lib/services/notifications/        @Kandil122
+
+# Feature screens
+/lib/features/splash_auth/          @Kandil122
+/lib/features/home/                 @patrickHany55
+/lib/features/settings/             @patrickHany55
+/lib/features/game_setup/           @George-3114
+/lib/features/question/             @George-3114
+/lib/features/results/              @George-3114
+/lib/features/leaderboard_profile/  @Kandil122
+/lib/features/question_packs/       @Moazdarwishh
+
+# Tests
+/test/core/                         @patrickHany55
+/test/game/                         @George-3114
+/test/data/                         @Moazdarwishh
+/test/social/                       @Kandil122
+
+# Firebase config
+/android/app/google-services.json   @Kandil122
