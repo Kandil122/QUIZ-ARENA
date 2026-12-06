@@ -68,9 +68,9 @@ Any signed-in user (including anonymous guests) can read and write, and everyone
 | Patrick (A), George (B), Moaz (C) | **Editor** (can see data and indexes while testing) |
 | Instructor (optional, for grading) | **Viewer** |
 
-## 5. Next step: D-02 (#50)
+## 5. Android app connection: D-02 (#50), done
 
-D-02 connects the Flutter app to this project:
+The Android app `com.quizarena.quiz_arena` is registered in the project, and `main.dart` calls `Firebase.initializeApp` before the first frame. To regenerate the config (for example after adding a platform), run:
 
 ```powershell
 dart pub global activate flutterfire_cli

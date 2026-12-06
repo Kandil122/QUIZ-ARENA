@@ -10,5 +10,24 @@
     "location": "eur3",
     "rules": "firebase/firestore.rules",
     "indexes": "firebase/firestore.indexes.json"
+  },
+  "flutter": {
+    "platforms": {
+      "android": {
+        "default": {
+          "projectId": "quiz-arena-742ef",
+          "appId": "1:771947682334:android:a9494f2f7447107339ec0f",
+          "fileOutput": "android/app/google-services.json"
+        }
+      },
+      "dart": {
+        "lib/firebase_options.dart": {
+          "projectId": "quiz-arena-742ef",
+          "configurations": {
+            "android": "1:771947682334:android:a9494f2f7447107339ec0f"
+          }
+        }
+      }
+    }
   }
 }
