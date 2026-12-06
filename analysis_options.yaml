@@ -1,0 +1,33 @@
+# Owner: Member A. Lint rules for the whole team.
+# Run `flutter analyze` before every PR; it must report no issues.
+include: package:flutter_lints/flutter.yaml
+
+analyzer:
+  exclude:
+    - build/**
+    - "**/*.g.dart"
+    - android/**
+  errors:
+    # Treat these as errors so they cannot be merged by accident.
+    missing_required_param: error
+    unused_import: error
+
+linter:
+  rules:
+    - always_declare_return_types
+    - avoid_print
+    - avoid_relative_lib_imports
+    - avoid_unnecessary_containers
+    - cancel_subscriptions
+    - close_sinks
+    - directives_ordering
+    - prefer_const_constructors
+    - prefer_const_declarations
+    - prefer_final_fields
+    - prefer_final_locals
+    - prefer_single_quotes
+    - require_trailing_commas
+    - sort_child_properties_last
+    - unawaited_futures
+    - use_build_context_synchronously
+    - use_super_parameters
