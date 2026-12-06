@@ -272,7 +272,7 @@ If two phones race, the second transaction sees the first one's document and use
 
 "Signed-in" includes anonymous guests. "Non-guest" means `request.auth.token.firebase.sign_in_provider != 'anonymous'`.
 
-**Until D-17 is done**, the project uses the temporary development rules in `docs/FIREBASE_SETUP.md`: any signed-in user can read and write.
+**Until D-17 is done**, the project uses the temporary development rules in `firebase/firestore.rules`: any signed-in user can read and write. Deploy changes with `firebase deploy --only firestore:rules`.
 
 ---
 
@@ -282,8 +282,8 @@ If two phones race, the second transaction sees the first one's document and use
 |---|---|---|
 | `profiles` order by `totalPoints` desc | single-field | automatic |
 | `weekly/{w}/entries` order by `bestPoints` desc | single-field | automatic |
-| `challenges` where `toUid ==`, order by `createdAt` desc | composite `toUid ASC, createdAt DESC` | Firestore console, or the link in the first failed-query error |
-| `challenges` where `fromUid ==`, order by `createdAt` desc | composite `fromUid ASC, createdAt DESC` | same |
+| `challenges` where `toUid ==`, order by `createdAt` desc | composite `toUid ASC, createdAt DESC` | `firebase/firestore.indexes.json` (deployed) |
+| `challenges` where `fromUid ==`, order by `createdAt` desc | composite `fromUid ASC, createdAt DESC` | `firebase/firestore.indexes.json` (deployed) |
 
 All other reads are single documents by id (`nicknames`, `scores`, `attempts`, `shared_packs`, `daily`), which need no index.
 

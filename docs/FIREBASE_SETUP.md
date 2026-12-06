@@ -7,7 +7,7 @@ The project uses the free **Spark** plan only: Firebase Authentication plus Clou
 | Item | Value |
 |---|---|
 | Firebase project name | `Quiz Arena` |
-| Project ID | `<fill in after step 1>` |
+| Project ID | `quiz-arena-742ef` |
 | Plan | Spark (no billing account) |
 | Auth providers | Email/Password, Anonymous |
 | Firestore location | `eur3 (europe-west)` (closest multi-region to Egypt; cannot be changed later) |
@@ -22,41 +22,42 @@ The project uses the free **Spark** plan only: Firebase Authentication plus Clou
 
 Check that no billing is attached: **⚙ Project settings → Usage and billing → Details & settings** must say **Spark plan**. Don't click "Upgrade".
 
-## 2. Enable sign-in providers
+## 2 and 3. Sign-in providers, Firestore, rules and indexes (done from the repo)
 
-**Build → Authentication → Get started → Sign-in method:**
+Steps 2 and 3 are **configuration as code**. The settings live in the repo, and one command applies them:
 
-1. **Email/Password**: Enable. Leave "Email link (passwordless sign-in)" **off**. Save.
-2. **Anonymous**: Enable. Save. This is guest mode.
+| File | What it sets |
+|---|---|
+| `firebase.json` | Auth providers (`emailPassword`, `anonymous`) and the Firestore database (`(default)`, location `eur3`) |
+| `.firebaserc` | Default project `quiz-arena-742ef` |
+| `firebase/firestore.rules` | Security rules (temporary development rules until D-17 #65) |
+| `firebase/firestore.indexes.json` | The two composite indexes for `challenges` (see `docs/FIRESTORE.md`, section 4) |
 
-Password recovery uses Firebase's built-in reset email. Nothing else to set up.
+Apply or re-apply them (needs the Firebase CLI and a login with an account that has access to the project):
 
-## 3. Create the Firestore database
-
-**Build → Firestore Database → Create database:**
-
-1. Edition and ID: Standard, `(default)`.
-2. Location: **`eur3 (europe-west)`**.
-3. Start in **production mode**, which locks everything. Then replace the rules with the development rules below.
-
-### Temporary development rules (until D-17 #65)
-
-**Firestore Database → Rules**, paste and **Publish**:
-
-```
-rules_version = '2';
-service cloud.firestore {
-  match /databases/{database}/documents {
-    // DEVELOPMENT ONLY: any signed-in user (including guests) can read and write.
-    // Replaced by the real rules in D-17 (#65) before the final delivery.
-    match /{document=**} {
-      allow read, write: if request.auth != null;
-    }
-  }
-}
+```powershell
+npm install -g firebase-tools
+firebase login
+firebase deploy --only auth,firestore
 ```
 
-Never use `allow read, write: if true;`. That would open the database to anyone on the internet.
+The first deploy enables the Firestore API, creates the database in `eur3`, turns on Email/Password and Anonymous sign-in, publishes the rules and builds the indexes. Running it again only updates what changed. When D-17 replaces the rules, edit `firebase/firestore.rules` and run `firebase deploy --only firestore:rules`.
+
+Notes:
+- The auth deploy created a **"Default Web App"** in the project. The CLI needs one to turn on sign-in providers. It's harmless, and the Android app is added separately in D-02.
+- Password recovery uses Firebase's built-in reset email. Nothing else to set up.
+- New rules take about a minute to take effect after a deploy.
+
+### Current development rules
+
+Any signed-in user (including anonymous guests) can read and write, and everyone else is refused. Never use `allow read, write: if true;`, which would open the database to anyone on the internet.
+
+### Verified on 2026-12-07
+
+- Anonymous sign-in and email sign-up work (Identity Toolkit API).
+- Signed-in write, read and delete in Firestore: allowed (HTTP 200).
+- Read or write without sign-in: refused (HTTP 403).
+- The test users and test document were deleted afterwards.
 
 ## 4. Give the team access
 
@@ -67,29 +68,23 @@ Never use `allow read, write: if true;`. That would open the database to anyone 
 | Patrick (A), George (B), Moaz (C) | **Editor** (can see data and indexes while testing) |
 | Instructor (optional, for grading) | **Viewer** |
 
-## 5. Indexes
-
-The two composite indexes for `challenges` (see `docs/FIRESTORE.md`, section 4) are created in D-12. The easiest way: run the query once, then open the link in the error message, which pre-fills the index.
-
-## 6. Next step: D-02 (#50)
+## 5. Next step: D-02 (#50)
 
 D-02 connects the Flutter app to this project:
 
 ```powershell
 dart pub global activate flutterfire_cli
-npm install -g firebase-tools     # needs Node.js
-firebase login
-flutterfire configure --project=<project-id> --platforms=android
+flutterfire configure --project=quiz-arena-742ef --platforms=android
 ```
 
 This creates `lib/firebase_options.dart` and `android/app/google-services.json`. Both are safe to commit to our **private** repo: they identify the project, while access is controlled by Auth and the security rules.
 
 ## Checklist for #49
 
-- [ ] Project created, Project ID written above
-- [ ] Usage and billing shows **Spark** (no billing account)
-- [ ] Email/Password enabled
-- [ ] Anonymous enabled
-- [ ] Firestore created in `eur3`, development rules published
+- [x] Project created, Project ID written above
+- [ ] Usage and billing shows **Spark** (no billing account): check in the console
+- [x] Email/Password enabled
+- [x] Anonymous enabled
+- [x] Firestore created in `eur3`, development rules published, indexes built
 - [ ] Teammates added as Editors
 - [ ] `docs/FIRESTORE.md` approved by C (scores) and B (challenge questions)
