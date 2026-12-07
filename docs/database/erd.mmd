@@ -1,0 +1,107 @@
+erDiagram
+    players {
+        TEXT id PK "Firebase uid or local uuid"
+        TEXT nickname
+        INTEGER is_guest "0 or 1"
+        INTEGER created_at "epoch ms"
+    }
+    categories {
+        INTEGER id PK "OpenTDB category id"
+        TEXT name
+        INTEGER question_count "nullable"
+        INTEGER updated_at
+    }
+    cached_questions {
+        TEXT id PK "hash of text + category"
+        INTEGER category_id FK
+        TEXT difficulty
+        TEXT question_text
+        TEXT option_0
+        TEXT option_1
+        TEXT option_2
+        TEXT option_3
+        INTEGER correct_index "0..3"
+        INTEGER used "0 or 1"
+        INTEGER last_used_at "nullable"
+        INTEGER fetched_at
+    }
+    question_packs {
+        TEXT id PK "uuid"
+        TEXT title
+        TEXT description
+        TEXT author_uid
+        TEXT share_code UK "nullable"
+        INTEGER is_imported "0 or 1"
+        INTEGER created_at
+        INTEGER updated_at
+    }
+    pack_questions {
+        TEXT id PK "uuid"
+        TEXT pack_id FK
+        INTEGER position "UK with pack_id"
+        TEXT question_text
+        TEXT option_0
+        TEXT option_1
+        TEXT option_2
+        TEXT option_3
+        INTEGER correct_index "0..3"
+    }
+    matches {
+        TEXT id PK "uuid"
+        TEXT player_id FK "device owner"
+        TEXT mode "solo, passAndPlay, challenge, pack"
+        INTEGER category_id FK "nullable"
+        TEXT difficulty "nullable"
+        TEXT pack_id FK "nullable"
+        TEXT challenge_id "nullable, Firestore id"
+        INTEGER total_questions
+        INTEGER points
+        INTEGER correct_count
+        INTEGER started_at
+        INTEGER finished_at
+    }
+    match_answers {
+        INTEGER id PK "autoincrement"
+        TEXT match_id FK
+        TEXT player_id FK
+        INTEGER question_index
+        TEXT question_id "cached or pack question id"
+        TEXT question_source "api or pack"
+        TEXT question_text "snapshot"
+        TEXT option_0
+        TEXT option_1
+        TEXT option_2
+        TEXT option_3
+        INTEGER correct_index
+        INTEGER chosen_index "nullable"
+        INTEGER is_correct
+        INTEGER time_taken_ms
+        INTEGER used_fifty_fifty
+        INTEGER skipped
+        INTEGER points
+    }
+    pending_scores {
+        INTEGER id PK "autoincrement"
+        TEXT score_id UK "uuid, made once"
+        TEXT match_id FK "nullable"
+        TEXT uid FK
+        INTEGER points
+        INTEGER correct
+        INTEGER total
+        TEXT week_id "e.g. 2026-W50"
+        INTEGER created_at
+        INTEGER attempts
+        TEXT status "pending, uploaded, failed"
+        INTEGER last_attempt_at "nullable"
+        TEXT last_error "nullable"
+    }
+
+    categories ||--o{ cached_questions : "caches (CASCADE)"
+    categories |o--o{ matches : "played in (SET NULL)"
+    question_packs ||--o{ pack_questions : "contains (CASCADE)"
+    question_packs |o--o{ matches : "played as (SET NULL)"
+    players ||--o{ matches : "owns (CASCADE)"
+    players ||--o{ match_answers : "answers"
+    matches ||--o{ match_answers : "has (CASCADE)"
+    matches |o--o| pending_scores : "queues (SET NULL)"
+    players ||--o{ pending_scores : "uploads as"
