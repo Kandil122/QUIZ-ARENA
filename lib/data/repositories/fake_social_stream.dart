@@ -4,19 +4,12 @@ import 'dart:async';
 ///
 /// Returns a stream that emits `read()` as soon as it is listened to, then
 /// again every time [changes] fires. This mirrors a Firestore snapshot
-/// listener, which also sends the current data first.
+/// listener, which also sends the current data first. Every listener gets
+/// its own subscription, which is cancelled when the listener cancels.
 Stream<T> watchValue<T>(Stream<void> changes, T Function() read) {
-  StreamSubscription<void>? subscription;
-  late final StreamController<T> controller;
-  controller = StreamController<T>(
-    onListen: () {
-      controller.add(read());
-      subscription = changes.listen((_) => controller.add(read()));
-    },
-    onCancel: () async {
-      await subscription?.cancel();
-      await controller.close();
-    },
-  );
-  return controller.stream;
+  return Stream<T>.multi((controller) {
+    controller.add(read());
+    final subscription = changes.listen((_) => controller.add(read()));
+    controller.onCancel = subscription.cancel;
+  });
 }
