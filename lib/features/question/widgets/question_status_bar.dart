@@ -66,12 +66,21 @@ class CountdownBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final spacing = context.spacing;
+    final quiz = context.quizColors;
+    final warning = secondsLeft <= QuestionViewModel.warningSeconds;
+    final color = warning ? quiz.timerWarning : theme.colorScheme.primary;
+    final track = warning
+        ? quiz.timerWarningSurface
+        : theme.colorScheme.surfaceContainerHighest;
     final fraction = totalSeconds <= 0 ? 0.0 : secondsLeft / totalSeconds;
     return Row(
       children: <Widget>[
-        Icon(Icons.timer_outlined, color: theme.colorScheme.primary),
+        Icon(Icons.timer_outlined, color: color),
         SizedBox(width: spacing.sm),
-        Text('$secondsLeft s', style: theme.textTheme.titleMedium),
+        Text(
+          '$secondsLeft s',
+          style: theme.textTheme.titleMedium?.copyWith(color: color),
+        ),
         SizedBox(width: spacing.md),
         Expanded(
           child: ClipRRect(
@@ -79,6 +88,8 @@ class CountdownBar extends StatelessWidget {
             child: LinearProgressIndicator(
               value: fraction.clamp(0.0, 1.0).toDouble(),
               minHeight: spacing.sm + spacing.xs,
+              color: color,
+              backgroundColor: track,
             ),
           ),
         ),
