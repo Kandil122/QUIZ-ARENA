@@ -6,7 +6,7 @@ abstract final class RouteNames {
   static const question = '/game/question';
   static const results = '/game/results';
   static const dailyChallenge = '/game/daily';
-  static const challenge = '/game/challenge';
+  static const challenge = '/game/challenge/:challengeId';
   static const packs = '/packs';
   static const packDetail = '/packs/:packId';
   static const leaderboard = '/leaderboard';
@@ -15,6 +15,39 @@ abstract final class RouteNames {
 
   static String packDetailPath(String packId) =>
       '/packs/${Uri.encodeComponent(packId)}';
+
+  static String challengePath(String challengeId) =>
+      '/game/challenge/${Uri.encodeComponent(challengeId)}';
+
+  static String gameSetupPath({
+    String? category,
+    String? difficulty,
+    String? mode,
+  }) {
+    final queryParameters = <String, String>{};
+    if (category != null) {
+      queryParameters[RouteParamKeys.category] = category;
+    }
+    if (difficulty != null) {
+      queryParameters[RouteParamKeys.difficulty] = difficulty;
+    }
+    if (mode != null) {
+      queryParameters[RouteParamKeys.mode] = mode;
+    }
+    return Uri(
+      path: gameSetup,
+      queryParameters: queryParameters.isEmpty ? null : queryParameters,
+    ).toString();
+  }
+
+  static String profilePath({String? uid}) {
+    return Uri(
+      path: profile,
+      queryParameters: uid == null
+          ? null
+          : <String, String>{RouteParamKeys.uid: uid},
+    ).toString();
+  }
 }
 
 abstract final class RouteParamKeys {

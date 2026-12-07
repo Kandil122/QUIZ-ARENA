@@ -1,5 +1,5 @@
 import 'package:dio/dio.dart';
-import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 
 abstract class AppException implements Exception {
   const AppException(this.message);
@@ -11,6 +11,25 @@ abstract class AppException implements Exception {
 
   static AppException fromError(Object error) {
     if (error is AppException) return error;
+
+    if (error is FirebaseAuthException) {
+      switch (error.code) {
+        case 'user-token-expired':
+        case 'invalid-user-token':
+        case 'user-token-revoked':
+          return const Token();
+        case 'too-many-requests':
+          return const RateLimit();
+        case 'network-request-failed':
+          return const Network();
+        case 'invalid-email':
+        case 'weak-password':
+        case 'email-already-in-use':
+          return const Validation();
+        default:
+          return const Auth();
+      }
+    }
 
     if (error is DioException) {
       if (error.type == DioExceptionType.connectionTimeout ||
@@ -25,7 +44,8 @@ abstract class AppException implements Exception {
       if (statusCode == 400 || statusCode == 422) {
         return const InvalidParameter();
       }
-      if (statusCode == 401 || statusCode == 403) return const Auth();
+      if (statusCode == 401) return const Token();
+      if (statusCode == 403) return const Auth();
       if (statusCode == 409) return const Conflict();
       if (statusCode == 404) return const NoResults();
 
@@ -35,6 +55,7 @@ abstract class AppException implements Exception {
     if (error is FirebaseException) {
       switch (error.code) {
         case 'unauthenticated':
+          return const Token();
         case 'permission-denied':
           return const Auth();
         case 'resource-exhausted':
@@ -59,6 +80,11 @@ abstract class AppException implements Exception {
     }
 
     return const Server();
+  }
+
+  static AppException fromStorageError(Object error) {
+    if (error is AppException) return error;
+    return const Storage();
   }
 }
 

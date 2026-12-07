@@ -1,8 +1,12 @@
 import 'package:dio/dio.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart' hide Timeout;
 import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart';
+import 'package:provider/single_child_widget.dart';
 import 'package:quiz_arena/app/app.dart';
+import 'package:quiz_arena/app/di/provider_bindings.dart';
 import 'package:quiz_arena/app/di/providers.dart';
 import 'package:quiz_arena/app/router/app_router.dart';
 import 'package:quiz_arena/app/router/route_names.dart';
@@ -15,6 +19,11 @@ void main() {
     await tester.pumpWidget(const QuizArenaApp());
 
     expect(find.text('Splash placeholder'), findsOneWidget);
+    final appContext = tester.element(find.byType(Scaffold));
+    expect(
+      Provider.of<AppDependencyConfig>(appContext, listen: false).useFakes,
+      isTrue,
+    );
   });
 
   testWidgets('theme button toggles the app to dark mode', (tester) async {
@@ -69,39 +78,61 @@ void main() {
   });
 
   test('route names cover the app feature destinations', () {
+    expect(RouteNames.splash, '/');
+    expect(RouteNames.auth, '/auth');
     expect(RouteNames.home, '/home');
     expect(RouteNames.gameSetup, '/game/setup');
     expect(RouteNames.question, '/game/question');
     expect(RouteNames.results, '/game/results');
     expect(RouteNames.packs, '/packs');
+    expect(RouteNames.packDetail, '/packs/:packId');
+    expect(RouteNames.dailyChallenge, '/game/daily');
+    expect(RouteNames.challenge, '/game/challenge/:challengeId');
     expect(RouteNames.leaderboard, '/leaderboard');
     expect(RouteNames.profile, '/profile');
     expect(RouteNames.settings, '/settings');
+    expect(RouteNames.packDetailPath('biology quiz'), '/packs/biology%20quiz');
+    expect(
+      RouteNames.challengePath('challenge-1'),
+      '/game/challenge/challenge-1',
+    );
+    expect(
+      RouteNames.gameSetupPath(
+        category: 'science',
+        difficulty: 'easy',
+        mode: 'timed',
+      ),
+      '/game/setup?category=science&difficulty=easy&mode=timed',
+    );
+    expect(RouteNames.profilePath(uid: 'player 1'), '/profile?uid=player+1');
   });
 
-  test('all routes open a placeholder destination', () async {
-    final GoRouter router = createAppRouter(onToggleTheme: (brightness) {});
+  testWidgets('all routes open their placeholder destination', (tester) async {
+    final GoRouter router = createAppRouter(onToggleTheme: (_) {});
+    await tester.pumpWidget(MaterialApp.router(routerConfig: router));
 
-    for (final path in <String>[
-      RouteNames.splash,
-      RouteNames.auth,
-      RouteNames.home,
-      RouteNames.gameSetup,
-      RouteNames.question,
-      RouteNames.results,
-      RouteNames.dailyChallenge,
-      RouteNames.challenge,
-      RouteNames.packs,
-      RouteNames.packDetailPath('science'),
-      RouteNames.leaderboard,
-      '${RouteNames.profile}?uid=test-user',
-      RouteNames.settings,
-    ]) {
+    final routes = <String, String>{
+      RouteNames.splash: 'Splash placeholder',
+      RouteNames.auth: 'Authentication placeholder',
+      RouteNames.home: 'Home placeholder',
+      RouteNames.gameSetup: 'Game setup placeholder',
+      RouteNames.question: 'Question placeholder',
+      RouteNames.results: 'Results placeholder',
+      RouteNames.dailyChallenge: 'Daily challenge placeholder',
+      RouteNames.challengePath('challenge-1'):
+          'Challenge challenge-1 placeholder',
+      RouteNames.packs: 'Question packs placeholder',
+      RouteNames.packDetailPath('science'): 'Question pack science placeholder',
+      RouteNames.leaderboard: 'Leaderboard placeholder',
+      RouteNames.profilePath(uid: 'test-user'): 'Profile test-user placeholder',
+      RouteNames.settings: 'Settings placeholder',
+    };
+
+    for (final entry in routes.entries) {
+      final path = entry.key;
       router.go(path);
-      expect(
-        router.routeInformationProvider.value.uri.path,
-        path.split('?').first,
-      );
+      await tester.pumpAndSettle();
+      expect(find.text(entry.value), findsOneWidget, reason: 'Route $path');
     }
 
     router.dispose();
@@ -122,6 +153,39 @@ void main() {
     expect(mixed.useFakes, isFalse);
     expect(mixed.useCoreFakes, isTrue);
     expect(mixed.useGameFakes, isFalse);
+  });
+
+  testWidgets('provider assembly selects fake and real bindings per area', (
+    tester,
+  ) async {
+    Future<void> pumpWithCoreMode(bool useFakes) async {
+      await tester.pumpWidget(
+        MultiProvider(
+          providers: buildAppProviders(
+            AppDependencyConfig(
+              useCoreFakes: useFakes,
+              coreBindings: ProviderBindings(
+                fakes: <SingleChildWidget>[
+                  Provider<String>.value(value: 'fake core'),
+                ],
+                real: <SingleChildWidget>[
+                  Provider<String>.value(value: 'real core'),
+                ],
+              ),
+            ),
+          ),
+          child: MaterialApp(
+            home: Builder(builder: (context) => Text(context.watch<String>())),
+          ),
+        ),
+      );
+    }
+
+    await pumpWithCoreMode(true);
+    expect(find.text('fake core'), findsOneWidget);
+
+    await pumpWithCoreMode(false);
+    expect(find.text('real core'), findsOneWidget);
   });
 
   test('app exceptions provide user-friendly messages', () {
@@ -157,5 +221,26 @@ void main() {
       ),
       isA<RateLimit>(),
     );
+  });
+
+  test('Firebase auth token failures map to a safe app exception', () {
+    final exception = AppException.fromError(
+      FirebaseAuthException(
+        code: 'user-token-expired',
+        message: 'Sensitive SDK details',
+      ),
+    );
+
+    expect(exception, isA<Token>());
+    expect(exception.message, isNot(contains('Sensitive SDK details')));
+  });
+
+  test('storage failures map without exposing raw storage errors', () {
+    final exception = AppException.fromStorageError(
+      StateError('Sensitive database details'),
+    );
+
+    expect(exception, isA<Storage>());
+    expect(exception.message, isNot(contains('Sensitive database details')));
   });
 }

@@ -36,7 +36,10 @@ List<GoRoute> gameRoutes({
   GoRoute(
     path: RouteNames.challenge,
     name: 'challenge',
-    builder: (context, state) =>
-        PlaceholderScreen(title: 'Challenge', onToggleTheme: onToggleTheme),
+    builder: (context, state) => PlaceholderScreen(
+      title:
+          'Challenge ${state.pathParameters[RouteParamKeys.challengeId] ?? ''}',
+      onToggleTheme: onToggleTheme,
+    ),
   ),
 ];
