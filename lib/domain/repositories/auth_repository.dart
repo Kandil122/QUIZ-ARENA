@@ -3,8 +3,8 @@ import '../models/auth_user.dart';
 /// Sign-in, registration, password reset and guest mode. Owner: Member D.
 ///
 /// Implemented with Firebase Auth in D-07 (#55). Failures are thrown as
-/// `AuthException` from the shared hierarchy (A-03, #85) with a message
-/// the screen can show as is.
+/// the shared `AppException` types (`Auth`, `Validation`, `Network`, ...),
+/// with a message the screen can show as is.
 abstract interface class AuthRepository {
   /// Emits the current user at once, then every sign-in and sign-out.
   /// Null means signed out.

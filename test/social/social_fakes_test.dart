@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:quiz_arena/core/errors/app_exception.dart';
 import 'package:quiz_arena/data/repositories/fake_auth_repository.dart';
 import 'package:quiz_arena/data/repositories/fake_challenge_repository.dart';
 import 'package:quiz_arena/data/repositories/fake_leaderboard_repository.dart';
@@ -34,7 +35,7 @@ void main() {
 
       expect(
         () => auth.signInWithEmail(email: 'adham@mail.com', password: 'nope'),
-        throwsStateError,
+        throwsA(isA<Auth>()),
       );
       final user = await auth.signInWithEmail(
         email: 'adham@mail.com',
@@ -47,7 +48,7 @@ void main() {
       await auth.register(email: 'a@b.com', password: 'secret1');
       expect(
         () => auth.register(email: 'A@B.com', password: 'secret2'),
-        throwsStateError,
+        throwsA(isA<Validation>()),
       );
     });
 
@@ -93,7 +94,7 @@ void main() {
       expect(await profiles.isNicknameAvailable('Other'), isTrue);
       expect(
         () => profiles.createProfile(uid: 'u2', nickname: 'NILENINJA'),
-        throwsStateError,
+        throwsA(isA<Conflict>()),
       );
       expect(await profiles.findUidByNickname('NileNINJA'), 'u1');
     });
@@ -271,7 +272,7 @@ void main() {
           attemptId: 'att-2',
           result: result('b', 1000),
         ),
-        throwsStateError,
+        throwsA(isA<Conflict>()),
       );
 
       final done = await challenges.getChallenge('c1');
@@ -286,7 +287,7 @@ void main() {
           attemptId: 'x',
           result: result('b', 1),
         ),
-        throwsStateError,
+        throwsA(isA<NoResults>()),
       );
     });
   });
@@ -332,7 +333,7 @@ void main() {
     });
 
     test('an unknown code fails', () {
-      expect(() => remote.downloadPack('ZZZZZZ'), throwsStateError);
+      expect(() => remote.downloadPack('ZZZZZZ'), throwsA(isA<NoResults>()));
     });
   });
 }

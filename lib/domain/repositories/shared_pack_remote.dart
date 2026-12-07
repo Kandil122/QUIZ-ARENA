@@ -18,7 +18,7 @@ abstract interface class SharedPackRemote {
 
   /// Downloads the pack with [shareCode] (case-insensitive).
   ///
-  /// Throws `ValidationException` (A-03) with "No pack with that code" if
+  /// Throws `NoResults` (A-03) with "No pack with that code" if
   /// there is none.
   Future<SharedPack> downloadPack(String shareCode);
 }

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import '../../core/errors/app_exception.dart';
 import '../../domain/models/challenge.dart';
 import '../../domain/models/game_result.dart';
 import '../../domain/repositories/challenge_repository.dart';
@@ -8,8 +9,7 @@ import 'fake_social_stream.dart';
 /// In-memory [ChallengeRepository] for layouts and tests. Owner: Member D.
 ///
 /// Like the real transaction (D-12), only the first completed attempt
-/// counts. A second attempt throws [StateError] until the shared
-/// `ConflictException` (A-03, #85) exists.
+/// counts. A second attempt throws [Conflict] (A-03).
 class FakeChallengeRepository implements ChallengeRepository {
   FakeChallengeRepository({DateTime Function()? clock})
     : _clock = clock ?? DateTime.now;
@@ -50,13 +50,13 @@ class FakeChallengeRepository implements ChallengeRepository {
   }) async {
     final challenge = _challenges[challengeId];
     if (challenge == null) {
-      throw StateError('This challenge no longer exists.');
+      throw const NoResults('This challenge no longer exists.');
     }
 
     final recorded = _attempts[challengeId];
     if (recorded == attemptId) return; // retry of an upload that worked
     if (recorded != null) {
-      throw StateError('You have already played this challenge.');
+      throw const Conflict('You have already played this challenge.');
     }
 
     _attempts[challengeId] = attemptId;

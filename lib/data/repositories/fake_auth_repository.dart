@@ -1,13 +1,14 @@
 import 'dart:async';
 
+import '../../core/errors/app_exception.dart';
 import '../../domain/models/auth_user.dart';
 import '../../domain/repositories/auth_repository.dart';
 import 'fake_social_stream.dart';
 
 /// In-memory [AuthRepository] for layouts and tests. Owner: Member D.
 ///
-/// Errors are thrown as [StateError] until the shared `AuthException`
-/// (A-03, #85) exists; then they switch to it.
+/// Failures are thrown as the shared [AppException] types (A-03):
+/// [Auth] for a wrong email or password, [Validation] for bad input.
 class FakeAuthRepository implements AuthRepository {
   FakeAuthRepository({AuthUser? signedInAs}) : _current = signedInAs;
 
@@ -34,7 +35,7 @@ class FakeAuthRepository implements AuthRepository {
   }) async {
     final account = _accounts[_key(email)];
     if (account == null || account.password != password) {
-      throw StateError('Wrong email or password.');
+      throw const Auth('Wrong email or password.');
     }
     return _setUser(
       AuthUser(uid: account.uid, email: email.trim(), isGuest: false),
@@ -47,10 +48,10 @@ class FakeAuthRepository implements AuthRepository {
     required String password,
   }) async {
     if (_accounts.containsKey(_key(email))) {
-      throw StateError('An account with this email already exists.');
+      throw const Validation('An account with this email already exists.');
     }
     if (password.length < 6) {
-      throw StateError('Password must be at least 6 characters.');
+      throw const Validation('Password must be at least 6 characters.');
     }
     final uid = 'fake-user-${_nextId++}';
     _accounts[_key(email)] = (uid: uid, password: password);

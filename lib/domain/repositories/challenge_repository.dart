@@ -22,7 +22,7 @@ abstract interface class ChallengeRepository {
   ///
   /// The same [attemptId] again is a retry and completes normally.
   /// A different [attemptId] is a second attempt and throws
-  /// `ConflictException` (A-03): only the first completed attempt counts.
+  /// `Conflict` (A-03): only the first completed attempt counts.
   Future<void> submitAttempt({
     required String challengeId,
     required String attemptId,

@@ -1,13 +1,13 @@
 import 'dart:math';
 
+import '../../core/errors/app_exception.dart';
 import '../../domain/models/question_copy.dart';
 import '../../domain/models/shared_pack.dart';
 import '../../domain/repositories/shared_pack_remote.dart';
 
 /// In-memory [SharedPackRemote] for layouts and tests. Owner: Member D.
 ///
-/// An unknown code throws [StateError] until the shared
-/// `ValidationException` (A-03, #85) exists.
+/// An unknown code throws [NoResults] (A-03).
 class FakeSharedPackRemote implements SharedPackRemote {
   FakeSharedPackRemote({Random? random, DateTime Function()? clock})
     : _random = random ?? Random(),
@@ -48,7 +48,7 @@ class FakeSharedPackRemote implements SharedPackRemote {
   @override
   Future<SharedPack> downloadPack(String shareCode) async {
     final pack = _packs[shareCode.trim().toUpperCase()];
-    if (pack == null) throw StateError('No pack with that code.');
+    if (pack == null) throw const NoResults('No pack with that code.');
     return pack;
   }
 

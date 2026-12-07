@@ -11,7 +11,7 @@ abstract interface class ProfileRepository {
   /// Reserves [nickname] and creates the profile in one transaction, so two
   /// phones can never get the same nickname.
   ///
-  /// Throws `ConflictException` (A-03) if the nickname is already taken.
+  /// Throws `Conflict` (A-03) if the nickname is already taken.
   Future<PlayerProfile> createProfile({
     required String uid,
     required String nickname,

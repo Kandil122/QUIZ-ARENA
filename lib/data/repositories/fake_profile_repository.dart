@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import '../../core/errors/app_exception.dart';
 import '../../domain/models/player_profile.dart';
 import '../../domain/repositories/profile_repository.dart';
 import 'fake_social_data.dart';
@@ -7,8 +8,7 @@ import 'fake_social_stream.dart';
 
 /// In-memory [ProfileRepository] for layouts and tests. Owner: Member D.
 ///
-/// A taken nickname throws [StateError] until the shared
-/// `ConflictException` (A-03, #85) exists.
+/// A taken nickname throws [Conflict] (A-03).
 class FakeProfileRepository implements ProfileRepository {
   FakeProfileRepository({Iterable<PlayerProfile> profiles = const []}) {
     profiles.forEach(_put);
@@ -34,7 +34,7 @@ class FakeProfileRepository implements ProfileRepository {
     required String nickname,
   }) async {
     if (_nicknames.containsKey(_key(nickname))) {
-      throw StateError('The nickname "${nickname.trim()}" is already taken.');
+      throw Conflict('The nickname "${nickname.trim()}" is already taken.');
     }
     final profile = PlayerProfile(uid: uid, nickname: nickname.trim());
     _put(profile);
