@@ -115,7 +115,6 @@ void main() {
       RouteNames.splash: 'Splash placeholder',
       RouteNames.auth: 'Authentication placeholder',
       RouteNames.home: 'Home placeholder',
-      RouteNames.gameSetup: 'Game setup placeholder',
       RouteNames.question: 'Question placeholder',
       RouteNames.results: 'Results placeholder',
       RouteNames.dailyChallenge: 'Daily challenge placeholder',

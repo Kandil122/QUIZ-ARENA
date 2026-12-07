@@ -1,6 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart';
 
+import '../../domain/models/game_mode.dart';
+import '../../domain/repositories/trivia_repository.dart';
+import '../../features/game_setup/game_setup_screen.dart';
+import '../../features/game_setup/game_setup_view_model.dart';
 import 'core_routes.dart';
 import 'route_names.dart';
 
@@ -10,8 +15,25 @@ List<GoRoute> gameRoutes({
   GoRoute(
     path: RouteNames.gameSetup,
     name: 'gameSetup',
-    builder: (context, state) =>
-        PlaceholderScreen(title: 'Game setup', onToggleTheme: onToggleTheme),
+    builder: (context, state) {
+      final query = state.uri.queryParameters;
+      final mode = query[RouteParamKeys.mode];
+      return ChangeNotifierProvider<GameSetupViewModel>(
+        create: (context) {
+          final viewModel = GameSetupViewModel(
+            repository: context.read<TriviaRepository>(),
+            passAndPlay: mode == GameMode.passAndPlay.name,
+            initialCategoryId: int.tryParse(
+              query[RouteParamKeys.category] ?? '',
+            ),
+            initialDifficulty: query[RouteParamKeys.difficulty],
+          );
+          viewModel.loadCategories();
+          return viewModel;
+        },
+        child: GameSetupScreen(onToggleTheme: onToggleTheme),
+      );
+    },
   ),
   GoRoute(
     path: RouteNames.question,
