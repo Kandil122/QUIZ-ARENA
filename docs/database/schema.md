@@ -76,7 +76,7 @@ erDiagram
     matches {
         TEXT id PK "uuid"
         TEXT player_id FK "device owner"
-        TEXT mode "solo, passAndPlay, challenge, pack"
+        TEXT mode "solo, passAndPlay, challenge, pack, daily"
         INTEGER category_id FK "nullable"
         TEXT difficulty "nullable"
         TEXT pack_id FK "nullable"
@@ -112,6 +112,10 @@ erDiagram
         TEXT score_id UK "uuid, made once"
         TEXT match_id FK "nullable"
         TEXT uid FK
+        TEXT nickname
+        TEXT mode "solo, challenge, daily"
+        INTEGER category_id "nullable"
+        TEXT difficulty "nullable"
         INTEGER points
         INTEGER correct
         INTEGER total
@@ -205,7 +209,7 @@ One row per finished game, saved in one transaction with its answers and pending
 |---|---|---|---|---|
 | id | TEXT | no | | **PK**. UUID |
 | player_id | TEXT | no | | **FK** → `players.id` ON DELETE CASCADE. The device owner; history is listed by this column |
-| mode | TEXT | no | | `solo` / `passAndPlay` / `challenge` / `pack` |
+| mode | TEXT | no | | `solo` / `passAndPlay` / `challenge` / `pack` / `daily` (Home daily challenge) |
 | category_id | INTEGER | yes | | **FK** → `categories.id` ON DELETE SET NULL. Null for "any category" and pack games |
 | difficulty | TEXT | yes | | null = any |
 | pack_id | TEXT | yes | | **FK** → `question_packs.id` ON DELETE SET NULL. Set when `mode = pack` |
@@ -248,6 +252,10 @@ The offline upload queue. `score_id` is created **once** at match end; Firestore
 | score_id | TEXT | no | | UUID, **UNIQUE**. Idempotency key sent to Firestore |
 | match_id | TEXT | yes | | **FK** → `matches.id` ON DELETE SET NULL. Deleting history never drops an unsent score |
 | uid | TEXT | no | | **FK** → `players.id`. Registered user's Firebase uid (guests never enqueue) |
+| nickname | TEXT | no | | copied into `scores/{scoreId}` (docs/FIRESTORE.md) |
+| mode | TEXT | no | | `solo` / `challenge` / `daily` only: pass-and-play and pack games are never uploaded |
+| category_id | INTEGER | yes | | copied from the match (no FK, the queue must outlive the cache) |
+| difficulty | TEXT | yes | | copied from the match |
 | points | INTEGER | no | | |
 | correct | INTEGER | no | | |
 | total | INTEGER | no | | > 0 |
@@ -347,7 +355,7 @@ CREATE TABLE pack_questions (
 CREATE TABLE matches (
   id               TEXT    PRIMARY KEY,
   player_id        TEXT    NOT NULL REFERENCES players(id) ON DELETE CASCADE,
-  mode             TEXT    NOT NULL CHECK (mode IN ('solo', 'passAndPlay', 'challenge', 'pack')),
+  mode             TEXT    NOT NULL CHECK (mode IN ('solo', 'passAndPlay', 'challenge', 'pack', 'daily')),
   category_id      INTEGER REFERENCES categories(id) ON DELETE SET NULL,
   difficulty       TEXT    CHECK (difficulty IN ('easy', 'medium', 'hard')),
   pack_id          TEXT    REFERENCES question_packs(id) ON DELETE SET NULL,
@@ -389,6 +397,10 @@ CREATE TABLE pending_scores (
   score_id         TEXT    NOT NULL,
   match_id         TEXT    REFERENCES matches(id) ON DELETE SET NULL,
   uid              TEXT    NOT NULL REFERENCES players(id),
+  nickname         TEXT    NOT NULL,
+  mode             TEXT    NOT NULL CHECK (mode IN ('solo', 'challenge', 'daily')),
+  category_id      INTEGER,
+  difficulty       TEXT    CHECK (difficulty IN ('easy', 'medium', 'hard')),
   points           INTEGER NOT NULL,
   correct          INTEGER NOT NULL CHECK (correct >= 0),
   total            INTEGER NOT NULL CHECK (total > 0),
@@ -434,7 +446,7 @@ Implicit indexes: every PK, `question_packs.share_code` (UNIQUE), `pack_question
 
 Models live in `lib/domain/models/`. Each has `fromMap`/`toMap` (DB) and, where it crosses the network, `fromJson`/`toJson`. Booleans map from 0/1, `DateTime` from epoch ms (UTC), enums by `name`.
 
-**Enums:** `GameMode { solo, passAndPlay, challenge, pack }` · `Difficulty { easy, medium, hard }` · `QuestionSource { api, pack }` · `PendingScoreStatus { pending, uploaded, failed }`
+**Enums:** `GameMode { solo, passAndPlay, challenge, pack, daily }` · `QuestionSource { api, pack }` · `PendingScoreStatus { pending, uploaded, failed }`
 
 ### `Player` (C) → `players`
 | Field | Dart type | Column |
@@ -457,8 +469,8 @@ Models live in `lib/domain/models/`. Each has `fromMap`/`toMap` (DB) and, where 
 | Field | Dart type | Column |
 |---|---|---|
 | id | `String` | id |
-| categoryId | `int?` | category_id (null for pack questions) |
-| difficulty | `Difficulty?` | difficulty (null for pack questions) |
+| categoryId | `int` | category_id (`0` for pack questions) |
+| difficulty | `String` | difficulty (`''` for pack questions) |
 | text | `String` | question_text |
 | options | `List<String>` (length 4) | option_0..option_3 |
 | correctIndex | `int` | correct_index |
@@ -496,7 +508,7 @@ Models live in `lib/domain/models/`. Each has `fromMap`/`toMap` (DB) and, where 
 | playerId | `String` | player_id |
 | mode | `GameMode` | mode |
 | categoryId | `int?` | category_id |
-| difficulty | `Difficulty?` | difficulty |
+| difficulty | `String?` | difficulty (`easy` / `medium` / `hard`) |
 | packId | `String?` | pack_id |
 | challengeId | `String?` | challenge_id |
 | totalQuestions | `int` | total_questions |
@@ -533,6 +545,10 @@ Models live in `lib/domain/models/`. Each has `fromMap`/`toMap` (DB) and, where 
 | scoreId | `String` | score_id |
 | matchId | `String?` | match_id |
 | uid | `String` | uid |
+| nickname | `String` | nickname |
+| mode | `GameMode` | mode |
+| categoryId | `int?` | category_id |
+| difficulty | `String?` | difficulty |
 | points | `int` | points |
 | correct | `int` | correct |
 | total | `int` | total |
@@ -543,7 +559,7 @@ Models live in `lib/domain/models/`. Each has `fromMap`/`toMap` (DB) and, where 
 | lastAttemptAt | `DateTime?` | last_attempt_at |
 | lastError | `String?` | last_error |
 
-`toJson()` for `LeaderboardRepository.submitScore` sends only `scoreId`, `uid`, `points`, `correct`, `total`, `weekId`, `createdAt` (D-01 `scores` document).
+`toJson()` gives the fields of D's `scores/{scoreId}` document (`scoreId`, `uid`, `nickname`, `matchId`, `mode`, `points`, `correct`, `total`, `categoryId`, `difficulty`, `weekId`, `playedAt` = `createdAt`); D adds the server `createdAt`.
 
 ## 8. Review checklist
 

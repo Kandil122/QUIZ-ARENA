@@ -49,7 +49,7 @@ erDiagram
     matches {
         TEXT id PK "uuid"
         TEXT player_id FK "device owner"
-        TEXT mode "solo, passAndPlay, challenge, pack"
+        TEXT mode "solo, passAndPlay, challenge, pack, daily"
         INTEGER category_id FK "nullable"
         TEXT difficulty "nullable"
         TEXT pack_id FK "nullable"
@@ -85,6 +85,10 @@ erDiagram
         TEXT score_id UK "uuid, made once"
         TEXT match_id FK "nullable"
         TEXT uid FK
+        TEXT nickname
+        TEXT mode "solo, challenge, daily"
+        INTEGER category_id "nullable"
+        TEXT difficulty "nullable"
         INTEGER points
         INTEGER correct
         INTEGER total
