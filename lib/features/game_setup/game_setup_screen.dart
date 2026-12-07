@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../../app/router/route_names.dart';
 import '../../domain/models/game_config.dart';
 import '../game_shared/game_responsive.dart';
+import '../game_shared/game_status_views.dart';
 import '../game_shared/game_theme.dart';
 import '../game_shared/theme_toggle_button.dart';
 import 'game_setup_view_model.dart';
@@ -34,7 +35,7 @@ class GameSetupScreen extends StatelessWidget {
       case SetupLoadState.loading:
         return const Center(child: CircularProgressIndicator());
       case SetupLoadState.error:
-        return _SetupError(
+        return GameErrorView(
           message: viewModel.errorMessage ?? 'Something went wrong.',
           onRetry: viewModel.loadCategories,
         );
@@ -118,34 +119,6 @@ class _WideLayout extends StatelessWidget {
           ),
         ),
       ],
-    );
-  }
-}
-
-class _SetupError extends StatelessWidget {
-  const _SetupError({required this.message, required this.onRetry});
-
-  final String message;
-  final VoidCallback onRetry;
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: EdgeInsets.all(context.spacing.lg),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            Text(
-              message,
-              style: Theme.of(context).textTheme.bodyLarge,
-              textAlign: TextAlign.center,
-            ),
-            SizedBox(height: context.spacing.md),
-            FilledButton(onPressed: onRetry, child: const Text('Try again')),
-          ],
-        ),
-      ),
     );
   }
 }
