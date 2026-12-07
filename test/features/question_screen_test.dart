@@ -10,6 +10,7 @@ import 'package:quiz_arena/features/question/question_view_model.dart';
 import '../support/static_trivia_repository.dart';
 
 const Size _phone = Size(400, 800);
+const Size _landscape = Size(800, 400);
 
 const GameConfig _config = GameConfig(
   mode: GameMode.solo,
@@ -173,5 +174,80 @@ void main() {
 
     expect(find.byType(CircularProgressIndicator), findsNothing);
     expect(find.text('Question 1 of 3'), findsOneWidget);
+  });
+
+  testWidgets('wide layout shows the answers as a 2x2 grid', (tester) async {
+    _setSize(tester, _landscape);
+
+    await _pumpQuestion(tester, viewModel: _buildViewModel());
+
+    final a = tester.getTopLeft(find.text('Venus'));
+    final b = tester.getTopLeft(find.text('Mars'));
+    final c = tester.getTopLeft(find.text('Jupiter'));
+    final d = tester.getTopLeft(find.text('Mercury'));
+    expect(b.dy, closeTo(a.dy, 1));
+    expect(b.dx, greaterThan(a.dx));
+    expect(d.dy, closeTo(c.dy, 1));
+    expect(c.dy, greaterThan(a.dy));
+    expect(c.dx, closeTo(a.dx, 1));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('wide layout puts the question left of the answers', (
+    tester,
+  ) async {
+    _setSize(tester, _landscape);
+
+    await _pumpQuestion(tester, viewModel: _buildViewModel());
+
+    final question = tester.getTopLeft(
+      find.text('Which planet is the Red Planet?'),
+    );
+    final answer = tester.getTopLeft(find.text('Venus'));
+    expect(question.dx, lessThan(400));
+    expect(answer.dx, greaterThan(400));
+  });
+
+  testWidgets('rotation keeps the question, the answer and the lifeline', (
+    tester,
+  ) async {
+    _setSize(tester, _phone);
+    final viewModel = _buildViewModel();
+    await _pumpQuestion(tester, viewModel: viewModel);
+
+    await tester.tap(find.text('Mars'));
+    await tester.pumpAndSettle();
+
+    _setSize(tester, _landscape);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Which planet is the Red Planet?'), findsOneWidget);
+    expect(find.text('Score 10'), findsOneWidget);
+    expect(find.byIcon(Icons.check_circle), findsOneWidget);
+    expect(find.text('Next question'), findsOneWidget);
+
+    _setSize(tester, _phone);
+    await tester.pumpAndSettle();
+
+    expect(viewModel.answered, isTrue);
+    expect(find.text('Score 10'), findsOneWidget);
+  });
+
+  testWidgets('50/50 stays used after a rotation', (tester) async {
+    _setSize(tester, _phone);
+    final viewModel = _buildViewModel();
+    await _pumpQuestion(tester, viewModel: viewModel);
+
+    await tester.tap(find.text('50/50'));
+    await tester.pumpAndSettle();
+    _setSize(tester, _landscape);
+    await tester.pumpAndSettle();
+
+    final removed = <int>[
+      for (var i = 0; i < 4; i++)
+        if (viewModel.statusOf(i) == OptionStatus.removed) i,
+    ];
+    expect(removed, hasLength(2));
+    expect(viewModel.canUseFiftyFifty, isFalse);
   });
 }

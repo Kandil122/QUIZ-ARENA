@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../../app/router/route_names.dart';
+import '../game_shared/game_responsive.dart';
 import '../game_shared/game_status_views.dart';
 import '../game_shared/game_theme.dart';
 import '../game_shared/theme_toggle_button.dart';
@@ -45,11 +46,22 @@ class QuestionScreen extends StatelessWidget {
           onRetry: viewModel.load,
         );
       case QuestionLoadState.ready:
-        return _PhoneBody(
-          viewModel: viewModel,
-          onSpeak: () => _showSoon(context, 'Reading aloud comes later.'),
-          onListen: () => _showSoon(context, 'Voice answers come later.'),
-          onFinish: () => context.go(RouteNames.results),
+        void onSpeak() => _showSoon(context, 'Reading aloud comes later.');
+        void onListen() => _showSoon(context, 'Voice answers come later.');
+        void onFinish() => context.go(RouteNames.results);
+        return GameResponsiveLayout(
+          phone: _PhoneBody(
+            viewModel: viewModel,
+            onSpeak: onSpeak,
+            onListen: onListen,
+            onFinish: onFinish,
+          ),
+          wide: _WideBody(
+            viewModel: viewModel,
+            onSpeak: onSpeak,
+            onListen: onListen,
+            onFinish: onFinish,
+          ),
         );
     }
   }
@@ -93,12 +105,83 @@ class _PhoneBody extends StatelessWidget {
         ),
         if (viewModel.answered) ...<Widget>[
           SizedBox(height: spacing.md),
-          FilledButton(
-            onPressed: viewModel.isLast ? onFinish : viewModel.next,
-            child: Text(viewModel.isLast ? 'See results' : 'Next question'),
-          ),
+          NextButton(viewModel: viewModel, onFinish: onFinish),
         ],
       ],
+    );
+  }
+}
+
+/// Wide and landscape: question and status on the left, answers 2x2 and
+/// the lifelines on the right.
+class _WideBody extends StatelessWidget {
+  const _WideBody({
+    required this.viewModel,
+    required this.onSpeak,
+    required this.onListen,
+    required this.onFinish,
+  });
+
+  final QuestionViewModel viewModel;
+  final VoidCallback onSpeak;
+  final VoidCallback onListen;
+  final VoidCallback onFinish;
+
+  @override
+  Widget build(BuildContext context) {
+    final spacing = context.spacing;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Expanded(
+          child: ListView(
+            padding: EdgeInsets.all(spacing.md),
+            children: <Widget>[
+              QuestionStatusBar(viewModel: viewModel),
+              SizedBox(height: spacing.md),
+              QuestionCard(question: viewModel.current),
+            ],
+          ),
+        ),
+        Expanded(
+          child: ListView(
+            padding: EdgeInsets.all(spacing.md),
+            children: <Widget>[
+              AnswerOptions(viewModel: viewModel, columns: 2),
+              SizedBox(height: spacing.sm),
+              LifelineBar(
+                viewModel: viewModel,
+                onSpeak: onSpeak,
+                onListen: onListen,
+              ),
+              if (viewModel.answered) ...<Widget>[
+                SizedBox(height: spacing.md),
+                NextButton(viewModel: viewModel, onFinish: onFinish),
+              ],
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// "Next question", or "See results" on the last question.
+class NextButton extends StatelessWidget {
+  const NextButton({
+    required this.viewModel,
+    required this.onFinish,
+    super.key,
+  });
+
+  final QuestionViewModel viewModel;
+  final VoidCallback onFinish;
+
+  @override
+  Widget build(BuildContext context) {
+    return FilledButton(
+      onPressed: viewModel.isLast ? onFinish : viewModel.next,
+      child: Text(viewModel.isLast ? 'See results' : 'Next question'),
     );
   }
 }
