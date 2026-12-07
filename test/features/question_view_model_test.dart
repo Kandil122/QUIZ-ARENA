@@ -264,4 +264,28 @@ void main() {
       viewModel.dispose();
     });
   });
+
+  group('results', () {
+    test('a solo game opens the solo demo match', () async {
+      final viewModel = await _loadedViewModel();
+
+      expect(viewModel.resultsMatchId, 'fake-match-1');
+      viewModel.dispose();
+    });
+
+    test('a pass-and-play game opens the pass-and-play demo match', () async {
+      final viewModel = QuestionViewModel(
+        repository: StaticTriviaRepository(),
+        config: const GameConfig(
+          mode: GameMode.passAndPlay,
+          amount: 3,
+          playerNames: <String>['Mona', 'Sara'],
+        ),
+      );
+      await viewModel.load();
+
+      expect(viewModel.resultsMatchId, 'fake-match-3');
+      viewModel.dispose();
+    });
+  });
 }

@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
-import '../../app/router/route_names.dart';
 import '../game_shared/game_responsive.dart';
 import '../game_shared/game_status_views.dart';
+import '../game_shared/results_link.dart';
 import '../game_shared/game_theme.dart';
 import '../game_shared/theme_toggle_button.dart';
 import 'question_view_model.dart';
@@ -48,7 +48,9 @@ class QuestionScreen extends StatelessWidget {
       case QuestionLoadState.ready:
         void onSpeak() => _showSoon(context, 'Reading aloud comes later.');
         void onListen() => _showSoon(context, 'Voice answers come later.');
-        void onFinish() => context.go(RouteNames.results);
+        void onFinish() {
+          context.go(resultsLocation(viewModel.resultsMatchId));
+        }
         return GameResponsiveLayout(
           phone: _PhoneBody(
             viewModel: viewModel,

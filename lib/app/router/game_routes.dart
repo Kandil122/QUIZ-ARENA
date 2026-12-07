@@ -4,11 +4,15 @@ import 'package:provider/provider.dart';
 
 import '../../domain/models/game_config.dart';
 import '../../domain/models/game_mode.dart';
+import '../../domain/repositories/match_repository.dart';
 import '../../domain/repositories/trivia_repository.dart';
 import '../../features/game_setup/game_setup_screen.dart';
 import '../../features/game_setup/game_setup_view_model.dart';
+import '../../features/game_shared/results_link.dart';
 import '../../features/question/question_screen.dart';
 import '../../features/question/question_view_model.dart';
+import '../../features/results/results_screen.dart';
+import '../../features/results/results_view_model.dart';
 import 'core_routes.dart';
 import 'route_names.dart';
 
@@ -67,8 +71,21 @@ List<GoRoute> gameRoutes({
   GoRoute(
     path: RouteNames.results,
     name: 'results',
-    builder: (context, state) =>
-        PlaceholderScreen(title: 'Results', onToggleTheme: onToggleTheme),
+    builder: (context, state) {
+      final matchId = state.uri.queryParameters[resultsMatchIdKey] ?? '';
+      return ChangeNotifierProvider<ResultsViewModel>(
+        key: ValueKey<String>('results-$matchId'),
+        create: (context) {
+          final viewModel = ResultsViewModel(
+            repository: context.read<MatchRepository>(),
+            matchId: matchId,
+          );
+          viewModel.load();
+          return viewModel;
+        },
+        child: ResultsScreen(onToggleTheme: onToggleTheme),
+      );
+    },
   ),
   GoRoute(
     path: RouteNames.dailyChallenge,

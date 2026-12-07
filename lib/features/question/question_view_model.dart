@@ -48,6 +48,12 @@ class QuestionViewModel extends ChangeNotifier {
   int get streak => _streak;
   int get totalSeconds => config.timePerQuestionSec;
 
+  /// The match the Results screen opens for now.
+  ///
+  /// TODO(B-10): save the real match and return its id.
+  String get resultsMatchId =>
+      config.isPassAndPlay ? 'fake-match-3' : 'fake-match-1';
+
   /// Fixed preview value until the real timer (B-08) is built.
   int get secondsLeft => totalSeconds * 7 ~/ 10;
 
