@@ -1,26 +1,23 @@
 import 'package:flutter/material.dart';
 
+import '../core/theme/app_theme.dart';
+import '../core/theme/theme_extensions.dart';
+
 /// Root widget of Quiz Arena. Owner: Member A.
 ///
-/// Temporary shell until the theme system (A-02, #2) and the router
-/// (A-03, #3) replace the placeholder home below.
 class QuizArenaApp extends StatelessWidget {
-  const QuizArenaApp({super.key});
+  const QuizArenaApp({super.key, this.themeMode = ThemeMode.system});
+
+  final ThemeMode themeMode;
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'Quiz Arena',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: Colors.indigo),
-      ),
-      darkTheme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: Colors.indigo,
-          brightness: Brightness.dark,
-        ),
-      ),
+      themeMode: themeMode,
+      theme: AppTheme.light(),
+      darkTheme: AppTheme.dark(),
       home: const _BootstrapPlaceholder(),
     );
   }
@@ -38,7 +35,7 @@ class _BootstrapPlaceholder extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Text('Quiz Arena', style: textTheme.displaySmall),
-            const SizedBox(height: 8),
+            SizedBox(height: Theme.of(context).extension<AppSpacing>()!.sm),
             Text('Project bootstrap ready', style: textTheme.bodyLarge),
           ],
         ),
