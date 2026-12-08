@@ -30,7 +30,7 @@ List<SingleChildWidget> _socialFakes() => <SingleChildWidget>[
         previous ?? (board as FakeLeaderboardRepository).profiles,
   ),
   Provider<ChallengeRepository>(
-    create: (_) => FakeChallengeRepository(),
+    create: (_) => FakeChallengeRepository.withSampleData(),
     dispose: (_, challenges) =>
         (challenges as FakeChallengeRepository).dispose(),
   ),

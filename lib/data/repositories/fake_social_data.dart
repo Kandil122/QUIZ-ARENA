@@ -1,4 +1,8 @@
+import '../../domain/models/challenge.dart';
+import '../../domain/models/game_result.dart';
 import '../../domain/models/player_profile.dart';
+import '../../domain/models/question_copy.dart';
+import 'fake_local_data.dart';
 
 /// Sample social data for building screens with `useFakes`.
 /// Owner: Member D.
@@ -55,6 +59,19 @@ abstract final class FakeSocialData {
       dailyStreak: 1,
       bestDailyStreak: 5,
     ),
+    // The device owner from C's sample data (fakeLocalPlayerId), so the
+    // Profile screen's stats, history and challenges belong to one player.
+    PlayerProfile(
+      uid: fakeLocalPlayerId,
+      nickname: 'QuizMaster',
+      totalPoints: 8420,
+      gamesPlayed: 33,
+      totalCorrect: 228,
+      totalAnswered: 330,
+      dailyStreak: 5,
+      bestDailyStreak: 8,
+      lastPlayedDate: '2026-12-07',
+    ),
     PlayerProfile(
       uid: 'sample-6',
       nickname: 'SaharSmart',
@@ -93,5 +110,128 @@ abstract final class FakeSocialData {
     'sample-7': 1120,
     'sample-3': 990,
     'sample-6': 845,
+    fakeLocalPlayerId: 1050,
   };
+
+  /// Friend challenges to and from [fakeLocalPlayerId]: one of each status
+  /// in both directions, so the Profile challenges tab has every case.
+  static List<Challenge> challenges() {
+    final me = players.firstWhere((p) => p.uid == fakeLocalPlayerId);
+    PlayerProfile player(String uid) => players.firstWhere((p) => p.uid == uid);
+
+    GameResult result(
+      PlayerProfile who,
+      int points,
+      int correct,
+      DateTime at,
+    ) => GameResult(
+      uid: who.uid,
+      nickname: who.nickname,
+      points: points,
+      correct: correct,
+      total: _challengeQuestions.length,
+      timeTakenMs: 6000 * _challengeQuestions.length,
+      completedAt: at,
+    );
+
+    Challenge challenge({
+      required String id,
+      required PlayerProfile from,
+      required PlayerProfile to,
+      required String category,
+      required DateTime createdAt,
+      required GameResult fromResult,
+      GameResult? toResult,
+    }) {
+      final pending = Challenge(
+        challengeId: id,
+        fromUid: from.uid,
+        fromNickname: from.nickname,
+        toUid: to.uid,
+        toNickname: to.nickname,
+        questions: _challengeQuestions,
+        categoryName: category,
+        difficulty: 'medium',
+        fromResult: fromResult,
+        createdAt: createdAt,
+      );
+      return toResult == null
+          ? pending
+          : pending.complete(toResult, toResult.completedAt);
+    }
+
+    final nile = player('sample-1');
+    final pharaoh = player('sample-2');
+    final tarek = player('sample-3');
+    final mariam = player('sample-4');
+    return <Challenge>[
+      challenge(
+        id: 'sample-challenge-1',
+        from: nile,
+        to: me,
+        category: 'Geography',
+        createdAt: DateTime.utc(2026, 12, 7, 18),
+        fromResult: result(nile, 64, 4, DateTime.utc(2026, 12, 7, 18)),
+      ),
+      challenge(
+        id: 'sample-challenge-2',
+        from: mariam,
+        to: me,
+        category: 'General Knowledge',
+        createdAt: DateTime.utc(2026, 12, 5, 12),
+        fromResult: result(mariam, 58, 4, DateTime.utc(2026, 12, 5, 12)),
+        toResult: result(me, 71, 5, DateTime.utc(2026, 12, 5, 20)),
+      ),
+      challenge(
+        id: 'sample-challenge-3',
+        from: me,
+        to: tarek,
+        category: 'Science: Computers',
+        createdAt: DateTime.utc(2026, 12, 6, 21),
+        fromResult: result(me, 55, 4, DateTime.utc(2026, 12, 6, 21)),
+      ),
+      challenge(
+        id: 'sample-challenge-4',
+        from: me,
+        to: pharaoh,
+        category: 'Geography',
+        createdAt: DateTime.utc(2026, 12, 3, 9),
+        fromResult: result(me, 47, 3, DateTime.utc(2026, 12, 3, 9)),
+        toResult: result(pharaoh, 66, 5, DateTime.utc(2026, 12, 4, 10)),
+      ),
+    ];
+  }
+
+  static const List<QuestionCopy> _challengeQuestions = [
+    QuestionCopy(
+      id: 'sample-q1',
+      text: 'What is the capital of Egypt?',
+      options: ['Alexandria', 'Cairo', 'Giza', 'Luxor'],
+      correctIndex: 1,
+    ),
+    QuestionCopy(
+      id: 'sample-q2',
+      text: 'Which river flows through Cairo?',
+      options: ['Nile', 'Amazon', 'Danube', 'Tigris'],
+      correctIndex: 0,
+    ),
+    QuestionCopy(
+      id: 'sample-q3',
+      text: 'How many continents are there?',
+      options: ['5', '6', '7', '8'],
+      correctIndex: 2,
+    ),
+    QuestionCopy(
+      id: 'sample-q4',
+      text: 'Which ocean is the largest?',
+      options: ['Atlantic', 'Indian', 'Arctic', 'Pacific'],
+      correctIndex: 3,
+    ),
+    QuestionCopy(
+      id: 'sample-q5',
+      text: 'Which desert covers most of North Africa?',
+      options: ['Gobi', 'Sahara', 'Kalahari', 'Atacama'],
+      correctIndex: 1,
+    ),
+  ];
 }

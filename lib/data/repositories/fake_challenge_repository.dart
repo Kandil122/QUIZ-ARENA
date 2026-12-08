@@ -4,6 +4,7 @@ import '../../core/errors/app_exception.dart';
 import '../../domain/models/challenge.dart';
 import '../../domain/models/game_result.dart';
 import '../../domain/repositories/challenge_repository.dart';
+import 'fake_social_data.dart';
 import 'fake_social_stream.dart';
 
 /// In-memory [ChallengeRepository] for layouts and tests. Owner: Member D.
@@ -13,6 +14,15 @@ import 'fake_social_stream.dart';
 class FakeChallengeRepository implements ChallengeRepository {
   FakeChallengeRepository({DateTime Function()? clock})
     : _clock = clock ?? DateTime.now;
+
+  /// Seeded with [FakeSocialData.challenges], for building screens.
+  factory FakeChallengeRepository.withSampleData({DateTime Function()? clock}) {
+    final repository = FakeChallengeRepository(clock: clock);
+    for (final challenge in FakeSocialData.challenges()) {
+      repository._challenges[challenge.challengeId] = challenge;
+    }
+    return repository;
+  }
 
   final DateTime Function() _clock;
   final Map<String, Challenge> _challenges = {};
