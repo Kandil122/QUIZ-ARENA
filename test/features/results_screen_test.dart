@@ -11,10 +11,8 @@ import 'package:quiz_arena/features/results/results_view_model.dart';
 const Size _phone = Size(400, 800);
 const Size _landscape = Size(900, 500);
 
-ResultsViewModel _buildViewModel(String matchId) => ResultsViewModel(
-  repository: FakeMatchRepository(),
-  matchId: matchId,
-);
+ResultsViewModel _buildViewModel(String matchId) =>
+    ResultsViewModel(repository: FakeMatchRepository(), matchId: matchId);
 
 void _setSize(WidgetTester tester, Size size) {
   tester.view.physicalSize = size;
@@ -43,9 +41,7 @@ Future<void> _pumpResults(
 }
 
 void main() {
-  testWidgets('shows the score, the breakdown and the buttons', (
-    tester,
-  ) async {
+  testWidgets('shows the score, the breakdown and the buttons', (tester) async {
     _setSize(tester, _phone);
     final viewModel = _buildViewModel('fake-match-4');
 

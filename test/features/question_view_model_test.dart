@@ -224,10 +224,9 @@ void main() {
       viewModel.selectOption(1);
       viewModel.next();
       expect(viewModel.canUseFiftyFifty, isFalse);
-      expect(
-        <OptionStatus>[for (var i = 0; i < 4; i++) viewModel.statusOf(i)],
-        everyElement(OptionStatus.idle),
-      );
+      expect(<OptionStatus>[
+        for (var i = 0; i < 4; i++) viewModel.statusOf(i),
+      ], everyElement(OptionStatus.idle));
       viewModel.dispose();
     });
 

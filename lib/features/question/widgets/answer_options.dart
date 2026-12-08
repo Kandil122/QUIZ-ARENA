@@ -8,11 +8,8 @@ const List<String> _letters = <String>['A', 'B', 'C', 'D'];
 
 /// The four answer options: one column on a phone, a 2x2 grid when wide.
 class AnswerOptions extends StatelessWidget {
-  const AnswerOptions({
-    required this.viewModel,
-    this.columns = 1,
-    super.key,
-  }) : assert(columns == 1 || columns == 2);
+  const AnswerOptions({required this.viewModel, this.columns = 1, super.key})
+    : assert(columns == 1 || columns == 2);
 
   final QuestionViewModel viewModel;
   final int columns;

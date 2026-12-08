@@ -4,8 +4,8 @@ import 'package:provider/provider.dart';
 
 import '../game_shared/game_responsive.dart';
 import '../game_shared/game_status_views.dart';
-import '../game_shared/results_link.dart';
 import '../game_shared/game_theme.dart';
+import '../game_shared/results_link.dart';
 import '../game_shared/theme_toggle_button.dart';
 import 'question_view_model.dart';
 import 'widgets/answer_options.dart';
@@ -69,9 +69,8 @@ class QuestionScreen extends StatelessWidget {
   }
 
   void _showSoon(BuildContext context, String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message)),
-    );
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
   }
 }
 
@@ -100,11 +99,7 @@ class _PhoneBody extends StatelessWidget {
         SizedBox(height: spacing.md),
         AnswerOptions(viewModel: viewModel),
         SizedBox(height: spacing.sm),
-        LifelineBar(
-          viewModel: viewModel,
-          onSpeak: onSpeak,
-          onListen: onListen,
-        ),
+        LifelineBar(viewModel: viewModel, onSpeak: onSpeak, onListen: onListen),
         if (viewModel.answered) ...<Widget>[
           SizedBox(height: spacing.md),
           NextButton(viewModel: viewModel, onFinish: onFinish),

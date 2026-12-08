@@ -43,12 +43,8 @@ Color _tileBorder(WidgetTester tester) {
   return (material.shape! as RoundedRectangleBorder).side.color;
 }
 
-Widget _tile(OptionStatus status) => AnswerOptionTile(
-  letter: 'A',
-  text: 'Answer',
-  status: status,
-  onTap: () {},
-);
+Widget _tile(OptionStatus status) =>
+    AnswerOptionTile(letter: 'A', text: 'Answer', status: status, onTap: () {});
 
 void main() {
   final themes = <String, ThemeData>{
@@ -60,9 +56,7 @@ void main() {
     final quiz = entry.value.extension<QuizColors>()!;
 
     group('${entry.key} theme', () {
-      testWidgets('a correct answer uses the correct colours', (
-        tester,
-      ) async {
+      testWidgets('a correct answer uses the correct colours', (tester) async {
         _setSize(tester);
 
         await _pump(tester, entry.value, _tile(OptionStatus.correct));
@@ -82,9 +76,7 @@ void main() {
         expect(find.byIcon(Icons.cancel), findsOneWidget);
       });
 
-      testWidgets('an unanswered option has no result colours', (
-        tester,
-      ) async {
+      testWidgets('an unanswered option has no result colours', (tester) async {
         _setSize(tester);
 
         await _pump(tester, entry.value, _tile(OptionStatus.idle));

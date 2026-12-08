@@ -80,9 +80,7 @@ class ReviewTile extends StatelessWidget {
                   ),
                   SizedBox(height: spacing.xs),
                   Text(
-                    skipped
-                        ? 'Skipped'
-                        : 'Your answer: ${answer.chosenAnswer}',
+                    skipped ? 'Skipped' : 'Your answer: ${answer.chosenAnswer}',
                     style: theme.textTheme.bodyMedium?.copyWith(
                       color: theme.colorScheme.onSurface,
                     ),
