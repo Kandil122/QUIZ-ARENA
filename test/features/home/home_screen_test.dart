@@ -1,10 +1,15 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart';
 import 'package:quiz_arena/app/router/app_router.dart';
 import 'package:quiz_arena/app/router/route_names.dart';
 import 'package:quiz_arena/core/settings/settings_repository.dart';
 import 'package:quiz_arena/core/theme/app_theme.dart';
+import 'package:quiz_arena/data/repositories/fake_trivia_repository.dart';
+import 'package:quiz_arena/domain/repositories/trivia_repository.dart';
 import 'package:quiz_arena/features/settings/settings_view_model.dart';
 
 void main() {
@@ -183,16 +188,19 @@ Future<void> _pumpHome(
 }) async {
   final selectedTheme = theme ?? AppTheme.light();
   await tester.pumpWidget(
-    MaterialApp.router(
-      theme: AppTheme.light(),
-      darkTheme: AppTheme.dark(),
-      themeMode: selectedTheme.brightness == Brightness.dark
-          ? ThemeMode.dark
-          : ThemeMode.light,
-      routerConfig: router,
-      builder: (context, child) => MediaQuery(
-        data: MediaQueryData(size: size),
-        child: child!,
+    Provider<TriviaRepository>.value(
+      value: FakeTriviaRepository(random: Random(1)),
+      child: MaterialApp.router(
+        theme: AppTheme.light(),
+        darkTheme: AppTheme.dark(),
+        themeMode: selectedTheme.brightness == Brightness.dark
+            ? ThemeMode.dark
+            : ThemeMode.light,
+        routerConfig: router,
+        builder: (context, child) => MediaQuery(
+          data: MediaQueryData(size: size),
+          child: child!,
+        ),
       ),
     ),
   );

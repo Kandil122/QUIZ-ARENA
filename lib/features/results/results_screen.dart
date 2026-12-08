@@ -3,10 +3,11 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../../app/router/route_names.dart';
-import '../game_shared/game_responsive.dart';
+import '../../core/responsive/responsive_layout.dart';
 import '../game_shared/game_status_views.dart';
 import '../game_shared/game_theme.dart';
 import '../game_shared/theme_toggle_button.dart';
+import '../game_shared/wide_fallback.dart';
 import 'results_view_model.dart';
 import 'widgets/player_selector.dart';
 import 'widgets/results_actions.dart';
@@ -50,9 +51,10 @@ class ResultsScreen extends StatelessWidget {
           ),
           onHome: () => context.go(RouteNames.home),
         );
-        return GameResponsiveLayout(
-          phone: sections.phone(context),
-          wide: sections.wide(context),
+        final phone = sections.phone(context);
+        return ResponsiveLayout(
+          phone: phone,
+          wide: WideOrFallback(wide: sections.wide(context), fallback: phone),
         );
     }
   }

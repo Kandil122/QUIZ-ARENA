@@ -2,11 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
-import '../game_shared/game_responsive.dart';
+import '../../core/responsive/responsive_layout.dart';
 import '../game_shared/game_status_views.dart';
 import '../game_shared/game_theme.dart';
 import '../game_shared/results_link.dart';
 import '../game_shared/theme_toggle_button.dart';
+import '../game_shared/wide_fallback.dart';
 import 'question_view_model.dart';
 import 'widgets/answer_options.dart';
 import 'widgets/lifeline_bar.dart';
@@ -51,18 +52,22 @@ class QuestionScreen extends StatelessWidget {
         void onFinish() {
           context.go(resultsLocation(viewModel.resultsMatchId));
         }
-        return GameResponsiveLayout(
-          phone: _PhoneBody(
-            viewModel: viewModel,
-            onSpeak: onSpeak,
-            onListen: onListen,
-            onFinish: onFinish,
-          ),
-          wide: _WideBody(
-            viewModel: viewModel,
-            onSpeak: onSpeak,
-            onListen: onListen,
-            onFinish: onFinish,
+        final phone = _PhoneBody(
+          viewModel: viewModel,
+          onSpeak: onSpeak,
+          onListen: onListen,
+          onFinish: onFinish,
+        );
+        return ResponsiveLayout(
+          phone: phone,
+          wide: WideOrFallback(
+            wide: _WideBody(
+              viewModel: viewModel,
+              onSpeak: onSpeak,
+              onListen: onListen,
+              onFinish: onFinish,
+            ),
+            fallback: phone,
           ),
         );
     }

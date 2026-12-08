@@ -4,15 +4,22 @@ import 'package:provider/provider.dart';
 import 'package:quiz_arena/app/di/providers.dart';
 import 'package:quiz_arena/app/router/app_router.dart';
 import 'package:quiz_arena/app/router/route_names.dart';
+import 'package:quiz_arena/core/settings/settings_repository.dart';
 import 'package:quiz_arena/core/theme/app_theme.dart';
 import 'package:quiz_arena/features/game_shared/results_link.dart';
+import 'package:quiz_arena/features/settings/settings_view_model.dart';
 
 void main() {
   testWidgets('the setup route reads its query parameters', (tester) async {
     tester.view.physicalSize = const Size(400, 800);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    final router = createAppRouter(onToggleTheme: (_) {});
+    final router = createAppRouter(
+      onToggleTheme: (_) {},
+      settingsViewModel: SettingsViewModel(
+        repository: InMemorySettingsRepository(),
+      ),
+    );
     addTearDown(router.dispose);
     await tester.pumpWidget(
       MultiProvider(
@@ -48,7 +55,12 @@ void main() {
     tester.view.physicalSize = const Size(400, 800);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    final router = createAppRouter(onToggleTheme: (_) {});
+    final router = createAppRouter(
+      onToggleTheme: (_) {},
+      settingsViewModel: SettingsViewModel(
+        repository: InMemorySettingsRepository(),
+      ),
+    );
     addTearDown(router.dispose);
     await tester.pumpWidget(
       MultiProvider(
@@ -74,7 +86,12 @@ void main() {
     tester.view.physicalSize = const Size(400, 800);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    final router = createAppRouter(onToggleTheme: (_) {});
+    final router = createAppRouter(
+      onToggleTheme: (_) {},
+      settingsViewModel: SettingsViewModel(
+        repository: InMemorySettingsRepository(),
+      ),
+    );
     addTearDown(router.dispose);
     await tester.pumpWidget(
       MultiProvider(
@@ -98,7 +115,12 @@ void main() {
     tester.view.physicalSize = const Size(400, 800);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    final router = createAppRouter(onToggleTheme: (_) {});
+    final router = createAppRouter(
+      onToggleTheme: (_) {},
+      settingsViewModel: SettingsViewModel(
+        repository: InMemorySettingsRepository(),
+      ),
+    );
     addTearDown(router.dispose);
     await tester.pumpWidget(
       MultiProvider(
@@ -112,14 +134,20 @@ void main() {
     router.go(RouteNames.question);
     await tester.pumpAndSettle();
 
+    final firstAnswer = find.byKey(const ValueKey<String>('answer-option-0'));
     for (var i = 0; i < 20; i++) {
-      await tester.tap(find.byKey(const ValueKey<String>('answer-option-0')));
+      await tester.ensureVisible(firstAnswer);
+      await tester.tap(firstAnswer);
       await tester.pumpAndSettle();
       if (find.text('See results').evaluate().isNotEmpty) break;
-      await tester.tap(find.text('Next question'));
+      final next = find.text('Next question');
+      await tester.ensureVisible(next);
+      await tester.tap(next);
       await tester.pumpAndSettle();
     }
-    await tester.tap(find.text('See results'));
+    final finish = find.text('See results');
+    await tester.ensureVisible(finish);
+    await tester.tap(finish);
     await tester.pumpAndSettle();
 
     expect(find.text('Results'), findsOneWidget);

@@ -3,11 +3,12 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../../app/router/route_names.dart';
+import '../../core/responsive/responsive_layout.dart';
 import '../../domain/models/game_config.dart';
-import '../game_shared/game_responsive.dart';
 import '../game_shared/game_status_views.dart';
 import '../game_shared/game_theme.dart';
 import '../game_shared/theme_toggle_button.dart';
+import '../game_shared/wide_fallback.dart';
 import 'game_setup_view_model.dart';
 import 'widgets/setup_sections.dart';
 
@@ -40,9 +41,13 @@ class GameSetupScreen extends StatelessWidget {
           onRetry: viewModel.loadCategories,
         );
       case SetupLoadState.ready:
-        return GameResponsiveLayout(
-          phone: _PhoneLayout(viewModel: viewModel, onStart: _start),
-          wide: _WideLayout(viewModel: viewModel, onStart: _start),
+        final phone = _PhoneLayout(viewModel: viewModel, onStart: _start);
+        return ResponsiveLayout(
+          phone: phone,
+          wide: WideOrFallback(
+            wide: _WideLayout(viewModel: viewModel, onStart: _start),
+            fallback: phone,
+          ),
         );
     }
   }
