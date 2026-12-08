@@ -140,9 +140,6 @@ void main() {
       RouteNames.root: 'Choose a game mode',
       RouteNames.auth: 'Authentication placeholder',
       RouteNames.home: 'Choose a game mode',
-      RouteNames.gameSetup: 'Game setup placeholder',
-      RouteNames.question: 'Question placeholder',
-      RouteNames.results: 'Results placeholder',
       RouteNames.dailyChallenge: 'Daily challenge placeholder',
       RouteNames.challengePath('challenge-1'):
           'Challenge challenge-1 placeholder',
