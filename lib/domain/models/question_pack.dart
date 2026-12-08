@@ -146,7 +146,7 @@ class PackQuestion {
     correctIndex: map['correct_index']! as int,
   );
 
-  /// Pack questions have no OpenTDB category or difficulty.
+  /// Pack questions use sentinel values for category and difficulty.
   static const int noCategoryId = 0;
   static const String noDifficulty = '';
 

@@ -1,16 +1,17 @@
 import 'package:flutter/material.dart';
 
+import '../../core/responsive/breakpoints.dart';
 import '../../core/theme/theme_extensions.dart';
 import 'auth_view_model.dart';
-import 'wide_layout.dart';
 import 'widgets/app_logo.dart';
 import 'widgets/auth_form.dart';
 
 /// Log in, register, recover a password or continue as a guest.
 /// Owner: Member D.
 ///
-/// Layout only (D-04). [onSubmit] and [onContinueAsGuest] are connected to
-/// [AuthRepository] in D-07 (#55).
+/// The `/auth` route passes [onSubmit] and [onContinueAsGuest] through to
+/// the [AuthRepository]. D-07 (#55) moves that into the view model, with
+/// busy and inline error states.
 class AuthView extends StatefulWidget {
   const AuthView({
     this.viewModel,

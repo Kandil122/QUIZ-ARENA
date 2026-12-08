@@ -213,7 +213,12 @@ void main() {
 
     expect(find.text(const Network().message), findsOneWidget);
     flaky.fail = false;
-    await tester.tap(find.byKey(const Key('leaderboard-retry-global')));
+    await tester.tap(
+      find.descendant(
+        of: find.byKey(const Key('leaderboard-error-global')),
+        matching: find.text('Retry'),
+      ),
+    );
     await tester.pumpAndSettle();
 
     expect(find.text('Alpha'), findsOneWidget);

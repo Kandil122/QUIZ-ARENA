@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../core/responsive/breakpoints.dart';
 import '../../core/theme/theme_extensions.dart';
-import 'wide_layout.dart';
 import 'widgets/animated_logo.dart';
 
 /// First screen of the app: the animated logo, the app name and a loading

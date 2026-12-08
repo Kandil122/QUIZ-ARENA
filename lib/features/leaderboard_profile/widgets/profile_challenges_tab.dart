@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/theme/theme_extensions.dart';
+import '../../../core/widgets/error_state_widget.dart';
+import '../../../core/widgets/loading_state_widget.dart';
 import '../../../domain/models/challenge.dart';
 import '../../../domain/models/game_result.dart';
 import '../profile_view_model.dart';
@@ -74,9 +76,11 @@ class ProfileChallengesTab extends StatelessWidget {
   Widget _list(BuildContext context) {
     final received = box == ChallengeBox.received;
     final state = received ? viewModel.incoming : viewModel.sent;
-    if (state.loading) return const LoadingState(label: 'Loading challenges');
+    if (state.loading) {
+      return const LoadingStateWidget(message: 'Loading challenges');
+    }
     if (state.errorMessage != null) {
-      return StateMessage.error(
+      return ErrorStateWidget(
         message: state.errorMessage!,
         onRetry: viewModel.listenChallenges,
       );

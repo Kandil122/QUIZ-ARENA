@@ -1,7 +1,13 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../core/config/env_config.dart';
+import '../core/errors/app_exception.dart';
+import '../core/settings/settings_repository.dart';
 import '../core/theme/app_theme.dart';
+import '../features/settings/settings_view_model.dart';
 import 'di/providers.dart';
 import 'router/app_router.dart';
 
@@ -9,65 +15,84 @@ import 'router/app_router.dart';
 ///
 class QuizArenaApp extends StatelessWidget {
   const QuizArenaApp({
+    required this.settingsRepository,
     super.key,
-    this.themeMode = ThemeMode.system,
     this.dependencyConfig = const AppDependencyConfig.allFakes(),
+    this.envConfig = EnvConfig.development,
   });
 
-  final ThemeMode themeMode;
+  final SettingsRepository settingsRepository;
   final AppDependencyConfig dependencyConfig;
+  final EnvConfig envConfig;
 
   @override
   Widget build(BuildContext context) {
     return MultiProvider(
-      providers: buildAppProviders(dependencyConfig),
-      child: _ThemedRouterApp(initialThemeMode: themeMode),
+      providers: buildAppProviders(dependencyConfig, envConfig: envConfig),
+      child: _ThemedRouterApp(settingsRepository: settingsRepository),
     );
   }
 }
 
 class _ThemedRouterApp extends StatefulWidget {
-  const _ThemedRouterApp({required this.initialThemeMode});
+  const _ThemedRouterApp({required this.settingsRepository});
 
-  final ThemeMode initialThemeMode;
+  final SettingsRepository settingsRepository;
 
   @override
   State<_ThemedRouterApp> createState() => _ThemedRouterAppState();
 }
 
 class _ThemedRouterAppState extends State<_ThemedRouterApp> {
-  late ThemeMode _themeMode;
-  late final router = createAppRouter(onToggleTheme: _toggleTheme);
-
-  @override
-  void initState() {
-    super.initState();
-    _themeMode = widget.initialThemeMode;
-  }
+  late final SettingsViewModel _settingsViewModel = SettingsViewModel(
+    repository: widget.settingsRepository,
+  );
+  final GlobalKey<ScaffoldMessengerState> _scaffoldMessengerKey =
+      GlobalKey<ScaffoldMessengerState>();
+  late final router = createAppRouter(
+    onToggleTheme: _toggleTheme,
+    settingsViewModel: _settingsViewModel,
+  );
 
   void _toggleTheme(Brightness currentBrightness) {
-    setState(() {
-      _themeMode = currentBrightness == Brightness.dark
-          ? ThemeMode.light
-          : ThemeMode.dark;
-    });
+    unawaited(
+      _saveThemeMode(
+        currentBrightness == Brightness.dark ? ThemeMode.light : ThemeMode.dark,
+      ),
+    );
+  }
+
+  Future<void> _saveThemeMode(ThemeMode themeMode) async {
+    try {
+      await _settingsViewModel.setThemeMode(themeMode);
+    } on Storage {
+      if (!mounted) return;
+      _scaffoldMessengerKey.currentState?.showSnackBar(
+        const SnackBar(content: Text('Could not save the theme setting.')),
+      );
+    }
   }
 
   @override
   void dispose() {
     router.dispose();
+    _settingsViewModel.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp.router(
-      title: 'Quiz Arena',
-      debugShowCheckedModeBanner: false,
-      themeMode: _themeMode,
-      theme: AppTheme.light(),
-      darkTheme: AppTheme.dark(),
-      routerConfig: router,
+    return AnimatedBuilder(
+      animation: _settingsViewModel,
+      builder: (context, _) => MaterialApp.router(
+        title: 'Quiz Arena',
+        debugShowCheckedModeBanner: false,
+        scaffoldMessengerKey: _scaffoldMessengerKey,
+        themeMode: _settingsViewModel.settings.themeMode,
+        theme: AppTheme.light(),
+        darkTheme: AppTheme.dark(),
+        routerConfig: router,
+      ),
     );
   }
 }

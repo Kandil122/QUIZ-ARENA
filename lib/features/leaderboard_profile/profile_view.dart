@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/responsive/breakpoints.dart';
 import '../../core/theme/theme_extensions.dart';
 import '../../domain/models/challenge.dart';
 import '../../domain/models/match.dart';
@@ -38,7 +39,8 @@ class ProfileView extends StatefulWidget {
   final ProfileViewModel? viewModel;
   final String? uid;
 
-  /// A's settings widget (A-06). A placeholder is shown until it exists.
+  /// A's `SettingsTab` (A-06), passed in by the route. Without it the
+  /// settings tab shows a disabled placeholder (used in tests).
   final Widget? settings;
   final ValueChanged<Match>? onOpenMatch;
   final ValueChanged<Challenge>? onOpenChallenge;
@@ -109,7 +111,7 @@ class _ProfileViewState extends State<ProfileView>
 
   @override
   Widget build(BuildContext context) {
-    final wide = _isWideLayout(context);
+    final wide = isWideLayout(context);
     return ListenableBuilder(
       listenable: _viewModel,
       builder: (context, _) => wide ? _buildWide(context) : _buildPhone(),
@@ -221,11 +223,4 @@ class _ProfileViewState extends State<ProfileView>
     ProfileTab.challenges => Icons.sports_kabaddi_outlined,
     ProfileTab.settings => Icons.settings_outlined,
   };
-}
-
-/// True on tablets and in landscape: 600 dp or wider, or landscape, as in
-/// A-04 (#4). Replace with A's shared helper once #4 is merged.
-bool _isWideLayout(BuildContext context) {
-  return MediaQuery.sizeOf(context).width >= 600 ||
-      MediaQuery.orientationOf(context) == Orientation.landscape;
 }

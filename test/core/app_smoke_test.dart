@@ -11,14 +11,33 @@ import 'package:quiz_arena/app/di/providers.dart';
 import 'package:quiz_arena/app/router/app_router.dart';
 import 'package:quiz_arena/app/router/route_names.dart';
 import 'package:quiz_arena/core/errors/app_exception.dart';
+import 'package:quiz_arena/core/settings/settings_repository.dart';
 import 'package:quiz_arena/core/theme/app_theme.dart';
 import 'package:quiz_arena/core/theme/theme_extensions.dart';
+import 'package:quiz_arena/data/repositories/fake_local_data.dart';
+import 'package:quiz_arena/features/leaderboard_profile/leaderboard_view.dart';
+import 'package:quiz_arena/features/leaderboard_profile/profile_view.dart';
+import 'package:quiz_arena/features/settings/settings_view_model.dart';
+import 'package:quiz_arena/features/splash_auth/auth_view.dart';
+import 'package:quiz_arena/features/splash_auth/splash_view.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
-  testWidgets('app starts at the splash placeholder', (tester) async {
-    await tester.pumpWidget(const QuizArenaApp());
+  testWidgets('app opens with the splash, then sign-in, then home', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      QuizArenaApp(settingsRepository: InMemorySettingsRepository()),
+    );
 
-    expect(find.text('Splash placeholder'), findsOneWidget);
+    expect(find.byType(SplashView), findsOneWidget);
+    await tester.pumpAndSettle();
+    expect(find.byType(AuthView), findsOneWidget);
+
+    await _continueAsGuest(tester);
+    expect(find.text('Choose a game mode'), findsOneWidget);
+    expect(find.byTooltip('Settings'), findsOneWidget);
+    expect(find.byTooltip('Profile'), findsOneWidget);
     final appContext = tester.element(find.byType(Scaffold));
     expect(
       Provider.of<AppDependencyConfig>(appContext, listen: false).useFakes,
@@ -26,37 +45,47 @@ void main() {
     );
   });
 
-  testWidgets('theme button toggles the app to dark mode', (tester) async {
-    await tester.pumpWidget(const QuizArenaApp(themeMode: ThemeMode.light));
+  testWidgets('home settings switch the app to dark mode', (tester) async {
+    await tester.pumpWidget(
+      QuizArenaApp(
+        settingsRepository: InMemorySettingsRepository(
+          initialSettings: const AppSettings(themeMode: ThemeMode.light),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await _continueAsGuest(tester);
 
     expect(
       Theme.of(tester.element(find.byType(Scaffold))).brightness,
       Brightness.light,
     );
-    await tester.tap(find.byTooltip('Switch to dark mode'));
+    await tester.tap(find.byTooltip('Settings'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Dark'));
     await tester.pumpAndSettle();
 
     expect(
       Theme.of(tester.element(find.byType(Scaffold))).brightness,
       Brightness.dark,
     );
-    expect(find.byTooltip('Switch to light mode'), findsOneWidget);
   });
 
-  testWidgets('app switches between light and dark themes', (tester) async {
-    await tester.pumpWidget(
-      QuizArenaApp(key: UniqueKey(), themeMode: ThemeMode.light),
-    );
-
-    final lightContext = tester.element(find.byType(Scaffold));
-    expect(Theme.of(lightContext).brightness, Brightness.light);
+  testWidgets('app restores the saved theme mode on startup', (tester) async {
+    SharedPreferences.setMockInitialValues(<String, Object>{
+      'settings.themeMode': 'dark',
+    });
+    final preferences = await SharedPreferences.getInstance();
 
     await tester.pumpWidget(
-      QuizArenaApp(key: UniqueKey(), themeMode: ThemeMode.dark),
+      QuizArenaApp(
+        settingsRepository: SharedPreferencesSettingsRepository(preferences),
+      ),
     );
 
-    final darkContext = tester.element(find.byType(Scaffold));
-    expect(Theme.of(darkContext).brightness, Brightness.dark);
+    final appContext = tester.element(find.byType(Scaffold));
+    expect(Theme.of(appContext).brightness, Brightness.dark);
   });
 
   test('theme exposes spacing, radii and quiz-colour extensions', () {
@@ -78,7 +107,7 @@ void main() {
   });
 
   test('route names cover the app feature destinations', () {
-    expect(RouteNames.splash, '/');
+    expect(RouteNames.root, '/');
     expect(RouteNames.auth, '/auth');
     expect(RouteNames.home, '/home');
     expect(RouteNames.gameSetup, '/game/setup');
@@ -86,6 +115,10 @@ void main() {
     expect(RouteNames.results, '/game/results');
     expect(RouteNames.packs, '/packs');
     expect(RouteNames.packDetail, '/packs/:packId');
+    expect(RouteNames.packNew, '/packs/new');
+    expect(RouteNames.packImport, '/packs/import');
+    expect(RouteNames.packEdit, '/packs/:packId/edit');
+    expect(RouteNames.packEditPath('fake-pack-1'), '/packs/fake-pack-1/edit');
     expect(RouteNames.dailyChallenge, '/game/daily');
     expect(RouteNames.challenge, '/game/challenge/:challengeId');
     expect(RouteNames.leaderboard, '/leaderboard');
@@ -107,35 +140,79 @@ void main() {
     expect(RouteNames.profilePath(uid: 'player 1'), '/profile?uid=player+1');
   });
 
-  testWidgets('all routes open their placeholder destination', (tester) async {
-    final GoRouter router = createAppRouter(onToggleTheme: (_) {});
-    await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+  testWidgets('all routes open their registered destination', (tester) async {
+    final settingsViewModel = SettingsViewModel(
+      repository: InMemorySettingsRepository(),
+    );
+    final GoRouter router = createAppRouter(
+      onToggleTheme: (_) {},
+      settingsViewModel: settingsViewModel,
+    );
+    addTearDown(router.dispose);
+    addTearDown(settingsViewModel.dispose);
+    await tester.pumpWidget(_withAppFakes(router));
 
-    final routes = <String, String>{
-      RouteNames.splash: 'Splash placeholder',
-      RouteNames.auth: 'Authentication placeholder',
-      RouteNames.home: 'Home placeholder',
-      RouteNames.gameSetup: 'Game setup placeholder',
-      RouteNames.question: 'Question placeholder',
-      RouteNames.results: 'Results placeholder',
-      RouteNames.dailyChallenge: 'Daily challenge placeholder',
-      RouteNames.challengePath('challenge-1'):
-          'Challenge challenge-1 placeholder',
-      RouteNames.packs: 'Question packs placeholder',
-      RouteNames.packDetailPath('science'): 'Question pack science placeholder',
-      RouteNames.leaderboard: 'Leaderboard placeholder',
-      RouteNames.profilePath(uid: 'test-user'): 'Profile test-user placeholder',
-      RouteNames.settings: 'Settings placeholder',
+    // The root shows the splash, which then hands over to sign-in.
+    expect(find.byType(SplashView), findsOneWidget);
+    await tester.pumpAndSettle();
+    expect(find.byType(AuthView), findsOneWidget);
+
+    final routes = <String, Finder>{
+      RouteNames.auth: find.byType(AuthView),
+      RouteNames.home: find.text('Choose a game mode'),
+      RouteNames.dailyChallenge: find.text('Daily challenge placeholder'),
+      RouteNames.challengePath('challenge-1'): find.text(
+        'Challenge challenge-1 placeholder',
+      ),
+      RouteNames.packs: find.text('Quick Maths'),
+      RouteNames.packDetailPath('science'): find.text(
+        'This pack was not found. It may have been deleted.',
+      ),
+      RouteNames.packNew: find.text('New pack'),
+      RouteNames.packImport: find.text('Import a pack'),
+      RouteNames.packEditPath('fake-pack-1'): find.text('Edit pack'),
+      RouteNames.leaderboard: find.byType(LeaderboardView),
+      RouteNames.profilePath(uid: 'test-user'): find.byType(ProfileView),
+      RouteNames.settings: find.text('Settings'),
     };
 
     for (final entry in routes.entries) {
       final path = entry.key;
       router.go(path);
       await tester.pumpAndSettle();
-      expect(find.text(entry.value), findsOneWidget, reason: 'Route $path');
+      expect(entry.value, findsOneWidget, reason: 'Route $path');
     }
+  });
 
-    router.dispose();
+  testWidgets('profile embeds the settings tab and applies changes', (
+    tester,
+  ) async {
+    final settingsViewModel = SettingsViewModel(
+      repository: InMemorySettingsRepository(),
+    );
+    final GoRouter router = createAppRouter(
+      onToggleTheme: (_) {},
+      settingsViewModel: settingsViewModel,
+    );
+    addTearDown(router.dispose);
+    addTearDown(settingsViewModel.dispose);
+
+    await tester.pumpWidget(_withAppFakes(router));
+    router.go(RouteNames.profilePath(uid: fakeLocalPlayerId));
+    await tester.pumpAndSettle();
+
+    expect(find.text('QuizMaster'), findsWidgets);
+
+    // The default test window is 800 x 600, so the wide layout's section
+    // list is showing.
+    await tester.tap(find.byKey(const Key('profile-nav-settings')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Appearance'), findsOneWidget);
+    await tester.tap(find.text('Dark'));
+    await tester.pumpAndSettle();
+
+    expect(settingsViewModel.settings.themeMode, ThemeMode.dark);
   });
 
   test('dependency configuration supports global and area fake switches', () {
@@ -243,4 +320,18 @@ void main() {
     expect(exception, isA<Storage>());
     expect(exception.message, isNot(contains('Sensitive database details')));
   });
+}
+
+/// The router's screens with the app's fake repositories above them, as
+/// in [QuizArenaApp].
+Widget _withAppFakes(GoRouter router) => MultiProvider(
+  providers: buildAppProviders(const AppDependencyConfig.allFakes()),
+  child: MaterialApp.router(theme: AppTheme.light(), routerConfig: router),
+);
+
+/// From the sign-in screen, continues as a guest to the home screen.
+Future<void> _continueAsGuest(WidgetTester tester) async {
+  await tester.ensureVisible(find.byKey(const Key('auth-guest')));
+  await tester.tap(find.byKey(const Key('auth-guest')));
+  await tester.pumpAndSettle();
 }

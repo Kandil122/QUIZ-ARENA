@@ -4,8 +4,9 @@ import '../../../core/theme/theme_extensions.dart';
 import '../profile_view_model.dart';
 
 /// The settings tab. The theme, voice and reminder settings are Member A's
-/// widget (A-06, #6): pass it as [settings]. Until then a placeholder
-/// shows where they go. The account section below is D's.
+/// `SettingsTab` (A-06, #6), passed in as [settings]; without it a
+/// disabled placeholder shows where they go. The account section below
+/// is D's.
 class ProfileSettingsTab extends StatelessWidget {
   const ProfileSettingsTab({
     required this.viewModel,
@@ -25,28 +26,47 @@ class ProfileSettingsTab extends StatelessWidget {
     final theme = Theme.of(context);
     final spacing = theme.extension<AppSpacing>()!;
 
-    return ListView(
-      key: const PageStorageKey<String>('profile-settings'),
-      padding: EdgeInsets.all(spacing.md),
+    // A's settings widget scrolls by itself, so it fills the space above
+    // and the account section stays pinned underneath.
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        const _SectionTitle('App settings'),
-        settings ?? const _SettingsPlaceholder(),
-        SizedBox(height: spacing.lg),
-        const _SectionTitle('Account'),
-        if (viewModel.hasAccount)
-          OutlinedButton.icon(
-            key: const Key('profile-sign-out'),
-            onPressed: onSignOut,
-            icon: const Icon(Icons.logout),
-            label: const Text('Sign out'),
-          )
-        else
-          FilledButton.icon(
-            key: const Key('profile-create-account'),
-            onPressed: onCreateAccount,
-            icon: const Icon(Icons.person_add_alt_1_outlined),
-            label: const Text('Create an account'),
+        Expanded(
+          child:
+              settings ??
+              ListView(
+                key: const PageStorageKey<String>('profile-settings'),
+                padding: EdgeInsets.all(spacing.md),
+                children: const <Widget>[
+                  _SectionTitle('App settings'),
+                  _SettingsPlaceholder(),
+                ],
+              ),
+        ),
+        const Divider(height: 1),
+        Padding(
+          padding: EdgeInsets.all(spacing.md),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              const _SectionTitle('Account'),
+              if (viewModel.hasAccount)
+                OutlinedButton.icon(
+                  key: const Key('profile-sign-out'),
+                  onPressed: onSignOut,
+                  icon: const Icon(Icons.logout),
+                  label: const Text('Sign out'),
+                )
+              else
+                FilledButton.icon(
+                  key: const Key('profile-create-account'),
+                  onPressed: onCreateAccount,
+                  icon: const Icon(Icons.person_add_alt_1_outlined),
+                  label: const Text('Create an account'),
+                ),
+            ],
           ),
+        ),
       ],
     );
   }
@@ -73,7 +93,7 @@ class _SectionTitle extends StatelessWidget {
   }
 }
 
-/// Shows the settings A-06 will provide, disabled for now.
+/// Shows where A's settings go, disabled, when none are passed in.
 class _SettingsPlaceholder extends StatelessWidget {
   const _SettingsPlaceholder();
 
