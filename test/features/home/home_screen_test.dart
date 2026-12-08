@@ -10,6 +10,7 @@ import 'package:quiz_arena/core/settings/settings_repository.dart';
 import 'package:quiz_arena/core/theme/app_theme.dart';
 import 'package:quiz_arena/data/repositories/fake_trivia_repository.dart';
 import 'package:quiz_arena/domain/repositories/trivia_repository.dart';
+import 'package:quiz_arena/features/game_setup/game_setup_screen.dart';
 import 'package:quiz_arena/features/settings/settings_view_model.dart';
 
 void main() {
@@ -90,7 +91,7 @@ void main() {
       await tester.tap(tile);
       await tester.pumpAndSettle();
 
-      expect(find.text('Game setup placeholder'), findsOneWidget);
+      expect(find.byType(GameSetupScreen), findsOneWidget);
 
       expect(find.byType(BackButton), findsOneWidget);
       await tester.tap(find.byType(BackButton));
@@ -118,7 +119,7 @@ void main() {
     expect(find.text('Choose a game mode'), findsOneWidget);
 
     final links = <String, String>{
-      'Game setup': 'Game setup placeholder',
+      'Game setup': 'Game setup',
       'Question packs': 'Question packs placeholder',
       'Leaderboard': 'Leaderboard placeholder',
       'Profile': 'Profile overview',

@@ -1,44 +1,23 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'package:quiz_arena/app/di/providers.dart';
-import 'package:quiz_arena/app/router/app_router.dart';
+import 'package:quiz_arena/app/router/game_routes.dart';
 import 'package:quiz_arena/app/router/route_names.dart';
-import 'package:quiz_arena/core/settings/settings_repository.dart';
 import 'package:quiz_arena/core/theme/app_theme.dart';
 import 'package:quiz_arena/features/game_shared/results_link.dart';
-import 'package:quiz_arena/features/settings/settings_view_model.dart';
 
 void main() {
   testWidgets('the setup route reads its query parameters', (tester) async {
-    tester.view.physicalSize = const Size(400, 800);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
-    final router = createAppRouter(
-      onToggleTheme: (_) {},
-      settingsViewModel: SettingsViewModel(
-        repository: InMemorySettingsRepository(),
-      ),
-    );
-    addTearDown(router.dispose);
-    await tester.pumpWidget(
-      MultiProvider(
-        providers: buildAppProviders(const AppDependencyConfig.allFakes()),
-        child: MaterialApp.router(
-          theme: AppTheme.light(),
-          routerConfig: router,
-        ),
-      ),
-    );
-
-    router.go(
+    await _pumpGameRoute(
+      tester,
       RouteNames.gameSetupPath(
         category: '22',
         difficulty: 'hard',
         mode: 'passAndPlay',
       ),
     );
-    await tester.pumpAndSettle();
 
     expect(find.text('Game setup'), findsOneWidget);
     expect(find.text('Geography'), findsOneWidget);
@@ -52,28 +31,7 @@ void main() {
   testWidgets('the question route loads questions from the repository', (
     tester,
   ) async {
-    tester.view.physicalSize = const Size(400, 800);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
-    final router = createAppRouter(
-      onToggleTheme: (_) {},
-      settingsViewModel: SettingsViewModel(
-        repository: InMemorySettingsRepository(),
-      ),
-    );
-    addTearDown(router.dispose);
-    await tester.pumpWidget(
-      MultiProvider(
-        providers: buildAppProviders(const AppDependencyConfig.allFakes()),
-        child: MaterialApp.router(
-          theme: AppTheme.light(),
-          routerConfig: router,
-        ),
-      ),
-    );
-
-    router.go(RouteNames.question);
-    await tester.pumpAndSettle();
+    await _pumpGameRoute(tester, RouteNames.question);
 
     expect(find.textContaining('Question 1 of'), findsOneWidget);
     expect(find.text('50/50'), findsOneWidget);
@@ -83,28 +41,7 @@ void main() {
   testWidgets('the results route shows the match from its query', (
     tester,
   ) async {
-    tester.view.physicalSize = const Size(400, 800);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
-    final router = createAppRouter(
-      onToggleTheme: (_) {},
-      settingsViewModel: SettingsViewModel(
-        repository: InMemorySettingsRepository(),
-      ),
-    );
-    addTearDown(router.dispose);
-    await tester.pumpWidget(
-      MultiProvider(
-        providers: buildAppProviders(const AppDependencyConfig.allFakes()),
-        child: MaterialApp.router(
-          theme: AppTheme.light(),
-          routerConfig: router,
-        ),
-      ),
-    );
-
-    router.go(resultsLocation('fake-match-4'));
-    await tester.pumpAndSettle();
+    await _pumpGameRoute(tester, resultsLocation('fake-match-4'));
 
     expect(find.text('Results'), findsOneWidget);
     expect(find.text('3 of 5 correct'), findsOneWidget);
@@ -112,27 +49,7 @@ void main() {
   });
 
   testWidgets('finishing the questions opens the results', (tester) async {
-    tester.view.physicalSize = const Size(400, 800);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
-    final router = createAppRouter(
-      onToggleTheme: (_) {},
-      settingsViewModel: SettingsViewModel(
-        repository: InMemorySettingsRepository(),
-      ),
-    );
-    addTearDown(router.dispose);
-    await tester.pumpWidget(
-      MultiProvider(
-        providers: buildAppProviders(const AppDependencyConfig.allFakes()),
-        child: MaterialApp.router(
-          theme: AppTheme.light(),
-          routerConfig: router,
-        ),
-      ),
-    );
-    router.go(RouteNames.question);
-    await tester.pumpAndSettle();
+    await _pumpGameRoute(tester, RouteNames.question);
 
     final firstAnswer = find.byKey(const ValueKey<String>('answer-option-0'));
     for (var i = 0; i < 20; i++) {
@@ -153,4 +70,33 @@ void main() {
     expect(find.text('Results'), findsOneWidget);
     expect(find.text('Play again'), findsOneWidget);
   });
+}
+
+/// Opens the game routes on a phone-sized screen, on their own, so these
+/// tests do not depend on how the Home screen lays itself out.
+Future<void> _pumpGameRoute(WidgetTester tester, String location) async {
+  tester.view.physicalSize = const Size(400, 800);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  final router = GoRouter(
+    initialLocation: location,
+    routes: <RouteBase>[
+      ...gameRoutes(onToggleTheme: (_) {}),
+      GoRoute(
+        path: RouteNames.home,
+        builder: (context, state) => const SizedBox.shrink(),
+      ),
+    ],
+  );
+  addTearDown(router.dispose);
+  await tester.pumpWidget(
+    MultiProvider(
+      providers: buildAppProviders(const AppDependencyConfig.allFakes()),
+      child: MaterialApp.router(
+        theme: AppTheme.light(),
+        routerConfig: router,
+      ),
+    ),
+  );
+  await tester.pumpAndSettle();
 }
