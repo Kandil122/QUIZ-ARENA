@@ -92,10 +92,7 @@ Future<void> _pumpGameRoute(WidgetTester tester, String location) async {
   await tester.pumpWidget(
     MultiProvider(
       providers: buildAppProviders(const AppDependencyConfig.allFakes()),
-      child: MaterialApp.router(
-        theme: AppTheme.light(),
-        routerConfig: router,
-      ),
+      child: MaterialApp.router(theme: AppTheme.light(), routerConfig: router),
     ),
   );
   await tester.pumpAndSettle();
