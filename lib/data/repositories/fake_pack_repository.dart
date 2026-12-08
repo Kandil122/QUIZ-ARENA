@@ -7,8 +7,9 @@ import '../../domain/models/question_pack.dart';
 import '../../domain/repositories/pack_repository.dart';
 import 'fake_local_data.dart';
 
-/// In-memory [PackRepository]. Starts with [buildFakeLocalPack], and the
-/// fake "cloud" holds [buildFakeSharedPack] under [fakeSharedPackCode].
+/// In-memory [PackRepository]. Starts with [buildFakeLocalPack] and
+/// [buildFakeImportedPack]; the fake "cloud" holds [buildFakeSharedPack]
+/// under [fakeSharedPackCode].
 class FakePackRepository implements PackRepository {
   FakePackRepository({
     List<QuestionPack>? packs,
@@ -17,7 +18,9 @@ class FakePackRepository implements PackRepository {
     DateTime Function()? clock,
   }) : _random = random ?? Random(),
        _clock = clock ?? DateTime.now {
-    for (final pack in packs ?? <QuestionPack>[buildFakeLocalPack()]) {
+    for (final pack
+        in packs ??
+            <QuestionPack>[buildFakeLocalPack(), buildFakeImportedPack()]) {
       _packs[pack.id] = pack;
     }
     _shared.addAll(

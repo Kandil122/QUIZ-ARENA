@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../features/profile/profile_screen.dart';
+import '../../features/settings/settings_view_model.dart';
 import 'core_routes.dart';
 import 'route_names.dart';
 
 List<GoRoute> socialRoutes({
   required ValueChanged<Brightness> onToggleTheme,
+  required SettingsViewModel settingsViewModel,
 }) => <GoRoute>[
   GoRoute(
     path: RouteNames.leaderboard,
@@ -16,11 +19,9 @@ List<GoRoute> socialRoutes({
   GoRoute(
     path: RouteNames.profile,
     name: 'profile',
-    builder: (context, state) => PlaceholderScreen(
-      title: state.uri.queryParameters[RouteParamKeys.uid] == null
-          ? 'Profile'
-          : 'Profile ${state.uri.queryParameters[RouteParamKeys.uid]}',
-      onToggleTheme: onToggleTheme,
+    builder: (context, state) => ProfileScreen(
+      userId: state.uri.queryParameters[RouteParamKeys.uid],
+      settingsViewModel: settingsViewModel,
     ),
   ),
 ];

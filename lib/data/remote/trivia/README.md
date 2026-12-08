@@ -2,4 +2,5 @@
 
 **Owner:** A
 
-Dio client, `interceptors/`, `trivia_api.dart` and DTOs for Open Trivia DB.
+Trivia API, request interceptors and DTOs for Open Trivia DB. The configured
+Dio client is provided by core dependency injection.

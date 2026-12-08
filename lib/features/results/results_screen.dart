@@ -1,0 +1,143 @@
+import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart';
+
+import '../../app/router/route_names.dart';
+import '../../core/responsive/responsive_layout.dart';
+import '../game_shared/game_status_views.dart';
+import '../game_shared/game_theme.dart';
+import '../game_shared/theme_toggle_button.dart';
+import '../game_shared/wide_fallback.dart';
+import 'results_view_model.dart';
+import 'widgets/player_selector.dart';
+import 'widgets/results_actions.dart';
+import 'widgets/review_list.dart';
+import 'widgets/score_summary.dart';
+
+/// Results & Review: final score, the breakdown, every answer, and the
+/// buttons to play again, challenge a friend or go home.
+class ResultsScreen extends StatelessWidget {
+  const ResultsScreen({this.onToggleTheme, super.key});
+
+  final ValueChanged<Brightness>? onToggleTheme;
+
+  @override
+  Widget build(BuildContext context) {
+    final viewModel = context.watch<ResultsViewModel>();
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Results'),
+        actions: <Widget>[ThemeToggleButton(onToggleTheme: onToggleTheme)],
+      ),
+      body: SafeArea(child: _buildBody(context, viewModel)),
+    );
+  }
+
+  Widget _buildBody(BuildContext context, ResultsViewModel viewModel) {
+    switch (viewModel.loadState) {
+      case ResultsLoadState.loading:
+        return const Center(child: CircularProgressIndicator());
+      case ResultsLoadState.error:
+        return GameErrorView(
+          message: viewModel.errorMessage ?? 'Something went wrong.',
+          onRetry: viewModel.load,
+        );
+      case ResultsLoadState.ready:
+        final sections = _Sections(
+          viewModel: viewModel,
+          onPlayAgain: () => context.go(RouteNames.gameSetup),
+          onChallenge: () => ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Challenges come later.')),
+          ),
+          onHome: () => context.go(RouteNames.home),
+        );
+        final phone = sections.phone(context);
+        return ResponsiveLayout(
+          phone: phone,
+          wide: WideOrFallback(wide: sections.wide(context), fallback: phone),
+        );
+    }
+  }
+}
+
+class _Sections {
+  const _Sections({
+    required this.viewModel,
+    required this.onPlayAgain,
+    required this.onChallenge,
+    required this.onHome,
+  });
+
+  final ResultsViewModel viewModel;
+  final VoidCallback onPlayAgain;
+  final VoidCallback onChallenge;
+  final VoidCallback onHome;
+
+  Widget _summary(BuildContext context) {
+    final spacing = context.spacing;
+    final selected = viewModel.selected;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        ScoreSummary(summary: selected, winner: viewModel.winner?.nickname),
+        SizedBox(height: spacing.sm),
+        BreakdownRow(summary: selected),
+        if (viewModel.isPassAndPlay) ...<Widget>[
+          SizedBox(height: spacing.md),
+          PlayerSelector(
+            players: viewModel.players,
+            selectedId: selected.playerId,
+            onSelected: viewModel.selectPlayer,
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _actions() {
+    return ResultsActions(
+      onPlayAgain: onPlayAgain,
+      onChallenge: onChallenge,
+      onHome: onHome,
+    );
+  }
+
+  Widget phone(BuildContext context) {
+    final spacing = context.spacing;
+    return ListView(
+      padding: EdgeInsets.all(spacing.md),
+      children: <Widget>[
+        _summary(context),
+        SizedBox(height: spacing.md),
+        _actions(),
+        SizedBox(height: spacing.lg),
+        ReviewList(answers: viewModel.review),
+      ],
+    );
+  }
+
+  Widget wide(BuildContext context) {
+    final spacing = context.spacing;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Expanded(
+          child: ListView(
+            padding: EdgeInsets.all(spacing.md),
+            children: <Widget>[
+              _summary(context),
+              SizedBox(height: spacing.md),
+              _actions(),
+            ],
+          ),
+        ),
+        Expanded(
+          child: ListView(
+            padding: EdgeInsets.all(spacing.md),
+            children: <Widget>[ReviewList(answers: viewModel.review)],
+          ),
+        ),
+      ],
+    );
+  }
+}
