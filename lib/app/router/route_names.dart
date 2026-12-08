@@ -1,5 +1,5 @@
 abstract final class RouteNames {
-  static const splash = '/';
+  static const root = '/';
   static const auth = '/auth';
   static const home = '/home';
   static const gameSetup = '/game/setup';

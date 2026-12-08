@@ -13,7 +13,7 @@ GoRouter createAppRouter({
   required SettingsViewModel settingsViewModel,
 }) {
   return GoRouter(
-    initialLocation: RouteNames.splash,
+    initialLocation: RouteNames.home,
     routes: <RouteBase>[
       ...coreRoutes(
         onToggleTheme: onToggleTheme,
@@ -21,7 +21,10 @@ GoRouter createAppRouter({
       ),
       ...gameRoutes(onToggleTheme: onToggleTheme),
       ...dataRoutes(onToggleTheme: onToggleTheme),
-      ...socialRoutes(onToggleTheme: onToggleTheme),
+      ...socialRoutes(
+        onToggleTheme: onToggleTheme,
+        settingsViewModel: settingsViewModel,
+      ),
     ],
   );
 }

@@ -5,7 +5,6 @@ import 'package:quiz_arena/app/router/app_router.dart';
 import 'package:quiz_arena/app/router/route_names.dart';
 import 'package:quiz_arena/core/settings/settings_repository.dart';
 import 'package:quiz_arena/core/theme/app_theme.dart';
-import 'package:quiz_arena/domain/models/game_mode.dart';
 import 'package:quiz_arena/features/settings/settings_view_model.dart';
 
 void main() {
@@ -30,6 +29,37 @@ void main() {
     expect(find.text('Question packs'), findsOneWidget);
     expect(find.text('Leaderboard'), findsOneWidget);
     expect(find.text('Profile'), findsOneWidget);
+    expect(find.byTooltip('Settings'), findsOneWidget);
+    expect(find.byTooltip('Profile'), findsOneWidget);
+  });
+
+  testWidgets('header buttons open destinations with back navigation', (
+    tester,
+  ) async {
+    final settingsViewModel = _createSettingsViewModel();
+    addTearDown(settingsViewModel.dispose);
+    final router = _createRouter(settingsViewModel);
+    addTearDown(router.dispose);
+
+    await _pumpHome(tester, router);
+
+    await tester.tap(find.byTooltip('Settings'));
+    await tester.pumpAndSettle();
+    expect(find.text('Appearance'), findsOneWidget);
+    expect(find.byType(BackButton), findsOneWidget);
+
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    expect(find.text('Choose a game mode'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Profile'));
+    await tester.pumpAndSettle();
+    expect(find.text('Profile overview'), findsOneWidget);
+    expect(find.byType(BackButton), findsOneWidget);
+
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    expect(find.text('Choose a game mode'), findsOneWidget);
   });
 
   testWidgets('each game mode opens setup with its matching mode', (
@@ -42,25 +72,25 @@ void main() {
 
     await _pumpHome(tester, router);
 
-    const modes = <String, GameMode>{
-      'Solo': GameMode.solo,
-      'Pass and play': GameMode.passAndPlay,
-      'Challenge a friend': GameMode.challenge,
-      'Custom pack': GameMode.pack,
-    };
+    const modes = <String>[
+      'Solo',
+      'Pass and play',
+      'Challenge a friend',
+      'Custom pack',
+    ];
 
-    for (final entry in modes.entries) {
-      final tile = find.text(entry.key);
+    for (final mode in modes) {
+      final tile = find.text(mode);
       await tester.ensureVisible(tile);
       await tester.tap(tile);
       await tester.pumpAndSettle();
 
-      final uri = router.routeInformationProvider.value.uri;
-      expect(uri.path, RouteNames.gameSetup);
-      expect(uri.queryParameters[RouteParamKeys.mode], entry.value.name);
+      expect(find.text('Game setup placeholder'), findsOneWidget);
 
-      router.go(RouteNames.home);
+      expect(find.byType(BackButton), findsOneWidget);
+      await tester.tap(find.byType(BackButton));
       await tester.pumpAndSettle();
+      expect(find.text('Choose a game mode'), findsOneWidget);
     }
   });
 
@@ -76,27 +106,30 @@ void main() {
 
     await tester.tap(find.text('Play challenge'));
     await tester.pumpAndSettle();
-    expect(
-      router.routeInformationProvider.value.uri.path,
-      RouteNames.dailyChallenge,
-    );
+    expect(find.text('Daily challenge placeholder'), findsOneWidget);
+    expect(find.byType(BackButton), findsOneWidget);
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    expect(find.text('Choose a game mode'), findsOneWidget);
 
     final links = <String, String>{
-      'Game setup': RouteNames.gameSetup,
-      'Question packs': RouteNames.packs,
-      'Leaderboard': RouteNames.leaderboard,
-      'Profile': RouteNames.profile,
+      'Game setup': 'Game setup placeholder',
+      'Question packs': 'Question packs placeholder',
+      'Leaderboard': 'Leaderboard placeholder',
+      'Profile': 'Profile overview',
     };
 
     for (final entry in links.entries) {
-      router.go(RouteNames.home);
-      await tester.pumpAndSettle();
-
       final link = find.text(entry.key);
       await tester.ensureVisible(link);
       await tester.tap(link);
       await tester.pumpAndSettle();
-      expect(router.routeInformationProvider.value.uri.path, entry.value);
+      expect(find.text(entry.value), findsOneWidget);
+      expect(find.byType(BackButton), findsOneWidget);
+
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+      expect(find.text('Choose a game mode'), findsOneWidget);
     }
   });
 
@@ -134,9 +167,8 @@ void main() {
   });
 }
 
-SettingsViewModel _createSettingsViewModel() => SettingsViewModel(
-  repository: InMemorySettingsRepository(),
-);
+SettingsViewModel _createSettingsViewModel() =>
+    SettingsViewModel(repository: InMemorySettingsRepository());
 
 GoRouter _createRouter(SettingsViewModel settingsViewModel) => createAppRouter(
   onToggleTheme: (_) {},

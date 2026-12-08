@@ -31,9 +31,19 @@ void main() {
       Theme.of(tester.element(find.text('Appearance'))).brightness,
       Brightness.dark,
     );
+
+    await tester.tap(find.text('System'));
+    await tester.pumpAndSettle();
+    expect(viewModel.settings.themeMode, ThemeMode.system);
+
+    await tester.tap(find.text('Light'));
+    await tester.pumpAndSettle();
+    expect(viewModel.settings.themeMode, ThemeMode.light);
   });
 
-  testWidgets('voice switch updates the view-model immediately', (tester) async {
+  testWidgets('voice switch updates the view-model immediately', (
+    tester,
+  ) async {
     final viewModel = SettingsViewModel(
       repository: InMemorySettingsRepository(),
     );
@@ -62,6 +72,11 @@ void main() {
 
     expect(find.text('Daily reminder'), findsOneWidget);
     expect(find.text('8:35 PM'), findsOneWidget);
+
+    await viewModel.setReminderTime(const TimeOfDay(hour: 7, minute: 15));
+    await tester.pumpAndSettle();
+
+    expect(find.text('7:15 AM'), findsOneWidget);
   });
 }
 

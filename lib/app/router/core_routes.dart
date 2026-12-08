@@ -14,13 +14,9 @@ List<GoRoute> coreRoutes({
   required SettingsViewModel settingsViewModel,
 }) => <GoRoute>[
   GoRoute(
-    path: RouteNames.splash,
-    name: 'splash',
-    builder: (context, state) => PlaceholderScreen(
-      title: 'Splash',
-      onToggleTheme: onToggleTheme,
-      onOpenSettings: () => context.go(RouteNames.settings),
-    ),
+    path: RouteNames.root,
+    name: 'root',
+    redirect: (context, state) => RouteNames.home,
   ),
   GoRoute(
     path: RouteNames.auth,
@@ -35,13 +31,14 @@ List<GoRoute> coreRoutes({
     name: 'home',
     builder: (context, state) => HomeScreen(
       onToggleTheme: onToggleTheme,
+      onOpenSettings: () => context.push(RouteNames.settings),
       onSelectMode: (mode) =>
-          context.go(RouteNames.gameSetupPath(mode: mode.name)),
-      onOpenDailyChallenge: () => context.go(RouteNames.dailyChallenge),
-      onOpenSetup: () => context.go(RouteNames.gameSetupPath()),
-      onOpenPacks: () => context.go(RouteNames.packs),
-      onOpenLeaderboard: () => context.go(RouteNames.leaderboard),
-      onOpenProfile: () => context.go(RouteNames.profilePath()),
+          context.push(RouteNames.gameSetupPath(mode: mode.name)),
+      onOpenDailyChallenge: () => context.push(RouteNames.dailyChallenge),
+      onOpenSetup: () => context.push(RouteNames.gameSetupPath()),
+      onOpenPacks: () => context.push(RouteNames.packs),
+      onOpenLeaderboard: () => context.push(RouteNames.leaderboard),
+      onOpenProfile: () => context.push(RouteNames.profilePath()),
     ),
   ),
   GoRoute(
@@ -51,14 +48,7 @@ List<GoRoute> coreRoutes({
         ChangeNotifierProvider<SettingsViewModel>.value(
           value: settingsViewModel,
           child: Scaffold(
-            appBar: AppBar(
-              leading: IconButton(
-                tooltip: 'Back to home',
-                icon: const Icon(Icons.arrow_back),
-                onPressed: () => context.go(RouteNames.home),
-              ),
-              title: const Text('Settings'),
-            ),
+            appBar: AppBar(title: const Text('Settings')),
             body: const SettingsTab(),
           ),
         ),
@@ -69,13 +59,11 @@ class PlaceholderScreen extends StatelessWidget {
   const PlaceholderScreen({
     required this.title,
     this.onToggleTheme,
-    this.onOpenSettings,
     super.key,
   });
 
   final String title;
   final ValueChanged<Brightness>? onToggleTheme;
-  final VoidCallback? onOpenSettings;
 
   @override
   Widget build(BuildContext context) {
@@ -86,12 +74,6 @@ class PlaceholderScreen extends StatelessWidget {
       appBar: AppBar(
         title: Text(title),
         actions: <Widget>[
-          if (onOpenSettings != null)
-            IconButton(
-              tooltip: 'Settings',
-              icon: const Icon(Icons.settings_outlined),
-              onPressed: onOpenSettings,
-            ),
           IconButton(
             tooltip: isDark ? 'Switch to light mode' : 'Switch to dark mode',
             icon: Icon(isDark ? Icons.light_mode : Icons.dark_mode),

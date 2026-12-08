@@ -10,6 +10,7 @@ const int _fakeStreakDays = 4;
 class HomeScreen extends StatelessWidget {
   const HomeScreen({
     required this.onToggleTheme,
+    required this.onOpenSettings,
     required this.onSelectMode,
     required this.onOpenDailyChallenge,
     required this.onOpenSetup,
@@ -20,6 +21,7 @@ class HomeScreen extends StatelessWidget {
   });
 
   final ValueChanged<Brightness> onToggleTheme;
+  final VoidCallback onOpenSettings;
   final ValueChanged<GameMode> onSelectMode;
   final VoidCallback onOpenDailyChallenge;
   final VoidCallback onOpenSetup;
@@ -36,6 +38,16 @@ class HomeScreen extends StatelessWidget {
       appBar: AppBar(
         title: const Text('Quiz Arena'),
         actions: <Widget>[
+          IconButton(
+            tooltip: 'Settings',
+            icon: const Icon(Icons.settings_outlined),
+            onPressed: onOpenSettings,
+          ),
+          IconButton(
+            tooltip: 'Profile',
+            icon: const Icon(Icons.person_outline),
+            onPressed: onOpenProfile,
+          ),
           IconButton(
             tooltip: isDark ? 'Switch to light mode' : 'Switch to dark mode',
             icon: Icon(isDark ? Icons.light_mode : Icons.dark_mode),
