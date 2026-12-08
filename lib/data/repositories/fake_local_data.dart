@@ -180,6 +180,63 @@ QuestionPack buildFakeSharedPack() {
   );
 }
 
+/// A pack this player imported earlier, so the Packs list shows both
+/// "mine" and "imported".
+const String fakeImportedPackCode = 'GEO4K7';
+
+QuestionPack buildFakeImportedPack() {
+  const packId = 'fake-imported-pack-1';
+  const rows = <(String, List<String>, int)>[
+    ('What is the capital of Japan?', ['Osaka', 'Tokyo', 'Kyoto', 'Nagoya'], 1),
+    (
+      'What is the capital of Canada?',
+      ['Toronto', 'Vancouver', 'Ottawa', 'Montreal'],
+      2,
+    ),
+    (
+      'What is the capital of Australia?',
+      ['Sydney', 'Canberra', 'Melbourne', 'Perth'],
+      1,
+    ),
+    (
+      'What is the capital of Brazil?',
+      ['Rio de Janeiro', 'Sao Paulo', 'Salvador', 'Brasilia'],
+      3,
+    ),
+    (
+      'What is the capital of Kenya?',
+      ['Nairobi', 'Mombasa', 'Kisumu', 'Nakuru'],
+      0,
+    ),
+    (
+      'What is the capital of Spain?',
+      ['Barcelona', 'Seville', 'Madrid', 'Valencia'],
+      2,
+    ),
+  ];
+  return QuestionPack(
+    id: packId,
+    title: 'World Capitals',
+    description: 'Imported from a friend.',
+    authorUid: 'friend-uid-3',
+    shareCode: fakeImportedPackCode,
+    isImported: true,
+    createdAt: DateTime.utc(2026, 12, 2, 9),
+    updatedAt: DateTime.utc(2026, 12, 2, 9),
+    questions: [
+      for (var i = 0; i < rows.length; i++)
+        PackQuestion(
+          id: '$packId-q$i',
+          packId: packId,
+          position: i,
+          text: rows[i].$1,
+          options: rows[i].$2,
+          correctIndex: rows[i].$3,
+        ),
+    ],
+  );
+}
+
 /// One saved match in the sample history.
 class FakeSavedMatch {
   FakeSavedMatch(this.match, this.answers, this.players);

@@ -119,8 +119,8 @@ void main() {
     expect(find.text('Choose a game mode'), findsOneWidget);
 
     final links = <String, String>{
-      'Game setup': 'Game setup',
-      'Question packs': 'Question packs placeholder',
+      'Game setup': 'Game setup placeholder',
+      'Question packs': 'Quick Maths',
       'Leaderboard': 'Leaderboard placeholder',
       'Profile': 'Profile overview',
     };

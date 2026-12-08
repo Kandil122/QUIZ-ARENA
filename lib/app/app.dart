@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../core/config/env_config.dart';
 import '../core/errors/app_exception.dart';
 import '../core/settings/settings_repository.dart';
 import '../core/theme/app_theme.dart';
@@ -17,15 +18,17 @@ class QuizArenaApp extends StatelessWidget {
     required this.settingsRepository,
     super.key,
     this.dependencyConfig = const AppDependencyConfig.allFakes(),
+    this.envConfig = EnvConfig.development,
   });
 
   final SettingsRepository settingsRepository;
   final AppDependencyConfig dependencyConfig;
+  final EnvConfig envConfig;
 
   @override
   Widget build(BuildContext context) {
     return MultiProvider(
-      providers: buildAppProviders(dependencyConfig),
+      providers: buildAppProviders(dependencyConfig, envConfig: envConfig),
       child: _ThemedRouterApp(settingsRepository: settingsRepository),
     );
   }

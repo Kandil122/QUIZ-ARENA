@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:provider/provider.dart';
 import 'package:provider/single_child_widget.dart';
 
+import '../../core/config/env_config.dart';
 import 'core_providers.dart';
 import 'data_providers.dart';
 import 'game_providers.dart';
@@ -54,12 +55,16 @@ class AppDependencyConfig {
       useCoreFakes && useGameFakes && useDataFakes && useSocialFakes;
 }
 
-List<SingleChildWidget> buildAppProviders(AppDependencyConfig config) {
+List<SingleChildWidget> buildAppProviders(
+  AppDependencyConfig config, {
+  EnvConfig envConfig = EnvConfig.development,
+}) {
   return <SingleChildWidget>[
     Provider<AppDependencyConfig>.value(value: config),
     ...coreProviders(
       useFakes: config.useCoreFakes,
       bindings: config.coreBindings,
+      envConfig: envConfig,
     ),
     ...gameProviders(
       useFakes: config.useGameFakes,

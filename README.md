@@ -29,6 +29,25 @@ flutter test
 
 From the command line, use `flutter run` instead.
 
+## API environments
+
+The app reads `ENV` at compile time. It defaults to `dev` when the define is
+omitted. Both environments use Open Trivia DB; development enables Dio request
+logs, while production disables them.
+
+```powershell
+# Development
+flutter run --dart-define=ENV=dev
+flutter build apk --debug --dart-define=ENV=dev
+
+# Production
+flutter run --release --dart-define=ENV=prod
+flutter build apk --release --dart-define=ENV=prod
+```
+
+In Android Studio, add `--dart-define=ENV=dev` or
+`--dart-define=ENV=prod` to the run configuration's additional run arguments.
+
 ## Before every pull request
 
 Run these from the project root. All of them must pass.
