@@ -8,13 +8,19 @@ abstract final class RouteNames {
   static const dailyChallenge = '/game/daily';
   static const challenge = '/game/challenge/:challengeId';
   static const packs = '/packs';
+  static const packNew = '/packs/new';
+  static const packImport = '/packs/import';
   static const packDetail = '/packs/:packId';
+  static const packEdit = '/packs/:packId/edit';
   static const leaderboard = '/leaderboard';
   static const profile = '/profile';
   static const settings = '/settings';
 
   static String packDetailPath(String packId) =>
       '/packs/${Uri.encodeComponent(packId)}';
+
+  static String packEditPath(String packId) =>
+      '/packs/${Uri.encodeComponent(packId)}/edit';
 
   static String challengePath(String challengeId) =>
       '/game/challenge/${Uri.encodeComponent(challengeId)}';

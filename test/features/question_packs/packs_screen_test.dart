@@ -19,12 +19,14 @@ class _Calls {
   final List<String> edited = <String>[];
   final List<String> opened = <String>[];
   int created = 0;
+  int imported = 0;
 
   PackNavigation get navigation => PackNavigation(
     onPlay: (QuestionPack pack) => played.add(pack.id),
     onEdit: (QuestionPack pack) => edited.add(pack.id),
     onCreate: () => created++,
     onOpenDetail: (QuestionPack pack) => opened.add(pack.id),
+    onImport: () => imported++,
   );
 }
 
@@ -75,6 +77,9 @@ void main() {
 
       await tester.tap(find.text('New pack'));
       expect(calls.created, 1);
+
+      await tester.tap(find.byTooltip('Import a pack by code'));
+      expect(calls.imported, 1);
     });
 
     testWidgets('filter shows only imported packs', (tester) async {

@@ -38,6 +38,12 @@ class PacksScreen extends StatelessWidget {
       appBar: AppBar(
         title: const Text('Question packs'),
         actions: <Widget>[
+          if (navigation.onImport != null)
+            IconButton(
+              tooltip: 'Import a pack by code',
+              icon: const Icon(Icons.download),
+              onPressed: navigation.onImport,
+            ),
           if (onToggleTheme != null)
             IconButton(
               tooltip: isDark ? 'Switch to light mode' : 'Switch to dark mode',
@@ -164,7 +170,8 @@ class _PacksList extends StatelessWidget {
   static String _emptyMessage(PacksFilter filter) => switch (filter) {
     PacksFilter.all => 'No packs yet. Tap "New pack" to create one.',
     PacksFilter.mine => 'You have not created a pack yet.',
-    PacksFilter.imported => 'No imported packs. Ask a friend for a code.',
+    PacksFilter.imported =>
+      'No imported packs. Ask a friend for a code and tap Import.',
   };
 }
 
