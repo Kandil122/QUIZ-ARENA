@@ -56,11 +56,7 @@ List<GoRoute> coreRoutes({
 ];
 
 class PlaceholderScreen extends StatelessWidget {
-  const PlaceholderScreen({
-    required this.title,
-    this.onToggleTheme,
-    super.key,
-  });
+  const PlaceholderScreen({required this.title, this.onToggleTheme, super.key});
 
   final String title;
   final ValueChanged<Brightness>? onToggleTheme;

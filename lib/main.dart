@@ -3,13 +3,13 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app/app.dart';
+import 'core/config/env_config.dart';
 import 'core/settings/settings_repository.dart';
 import 'firebase_options.dart';
 
 /// Entry point. Owner: Member A.
 ///
-/// Later steps add environment config (A-07), the encrypted database (C-05)
-/// and dependency injection (A-03) here.
+/// Environment configuration is read here; dependencies are assembled by DI.
 /// No feature code belongs in this file.
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -22,6 +22,7 @@ Future<void> main() async {
   runApp(
     QuizArenaApp(
       settingsRepository: SharedPreferencesSettingsRepository(preferences),
+      envConfig: EnvConfig.fromEnvironment(),
     ),
   );
 }
