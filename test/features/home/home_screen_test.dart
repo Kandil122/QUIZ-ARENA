@@ -114,7 +114,7 @@ void main() {
 
     final links = <String, String>{
       'Game setup': 'Game setup placeholder',
-      'Question packs': 'Question packs placeholder',
+      'Question packs': 'Quick Maths',
       'Leaderboard': 'Leaderboard placeholder',
       'Profile': 'Profile overview',
     };

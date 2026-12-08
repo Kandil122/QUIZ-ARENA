@@ -33,10 +33,11 @@ void main() {
     ],
   );
 
-  test('starts with the sample pack', () async {
+  test('starts with one own and one imported pack, newest first', () async {
     final packs = await repository.list();
-    expect(packs.single.title, 'Quick Maths');
-    expect(packs.single.isPlayable, isTrue);
+    expect(packs.map((p) => p.title), ['World Capitals', 'Quick Maths']);
+    expect(packs.map((p) => p.isImported), [true, false]);
+    expect(packs.every((p) => p.isPlayable), isTrue);
   });
 
   test('create fixes question pack ids and positions', () async {
@@ -75,7 +76,9 @@ void main() {
     await repository.delete('fake-pack-1');
     await repository.delete('unknown');
 
-    expect(await repository.list(), isEmpty);
+    expect((await repository.list()).map((p) => p.id), [
+      'fake-imported-pack-1',
+    ]);
   });
 
   test('share returns a valid code that another user can import', () async {
@@ -101,7 +104,7 @@ void main() {
 
     expect(first.title, 'Nature Basics');
     expect(again.id, first.id, reason: 'no duplicate import');
-    expect(await repository.list(), hasLength(2));
+    expect(await repository.list(), hasLength(3));
     expect(() => repository.importByCode('NOPE42'), throwsA(isA<NoResults>()));
   });
 
