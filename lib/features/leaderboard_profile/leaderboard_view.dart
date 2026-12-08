@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/responsive/breakpoints.dart';
 import '../../core/theme/theme_extensions.dart';
 import '../../domain/repositories/auth_repository.dart';
 import '../../domain/repositories/leaderboard_repository.dart';
@@ -43,7 +44,7 @@ class _LeaderboardViewState extends State<LeaderboardView> {
 
   @override
   Widget build(BuildContext context) {
-    final wide = _isWideLayout(context);
+    final wide = isWideLayout(context);
     final weeklyTitle = 'This week · W${_viewModel.weekNumber}';
 
     return ListenableBuilder(
@@ -160,11 +161,4 @@ class _BoardPanel extends StatelessWidget {
       ],
     );
   }
-}
-
-/// True on tablets and in landscape: 600 dp or wider, or landscape, as in
-/// A-04 (#4). Replace with A's shared helper once #4 is merged.
-bool _isWideLayout(BuildContext context) {
-  return MediaQuery.sizeOf(context).width >= 600 ||
-      MediaQuery.orientationOf(context) == Orientation.landscape;
 }

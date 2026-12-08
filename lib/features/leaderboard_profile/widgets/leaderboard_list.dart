@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/theme_extensions.dart';
+import '../../../core/widgets/error_state_widget.dart';
+import '../../../core/widgets/loading_state_widget.dart';
 import '../leaderboard_view_model.dart';
 import 'leaderboard_row.dart';
+import 'state_message.dart';
 
 /// One leaderboard (global or weekly): loading, error, empty, or the
 /// ranked rows. When the current player is signed in but not in the list,
@@ -26,24 +29,20 @@ class LeaderboardList extends StatelessWidget {
     final state = viewModel.stateOf(tab);
 
     if (state.loading) {
-      return const Center(
-        child: CircularProgressIndicator(semanticsLabel: 'Loading rankings'),
-      );
+      return const LoadingStateWidget(message: 'Loading rankings');
     }
     if (state.errorMessage != null) {
-      return _Message(
-        icon: Icons.cloud_off_outlined,
+      return ErrorStateWidget(
+        key: Key('leaderboard-error-${tab.name}'),
         message: state.errorMessage!,
-        action: FilledButton.tonalIcon(
-          key: Key('leaderboard-retry-${tab.name}'),
-          onPressed: () => viewModel.retry(tab),
-          icon: const Icon(Icons.refresh),
-          label: const Text('Try again'),
-        ),
+        onRetry: () => viewModel.retry(tab),
       );
     }
     if (state.isEmpty) {
-      return _Message(icon: Icons.emoji_events_outlined, message: emptyMessage);
+      return StateMessage(
+        icon: Icons.emoji_events_outlined,
+        message: emptyMessage,
+      );
     }
 
     final showNotRanked =
@@ -101,43 +100,6 @@ class LeaderboardList extends StatelessWidget {
             ),
           ),
       ],
-    );
-  }
-}
-
-class _Message extends StatelessWidget {
-  const _Message({required this.icon, required this.message, this.action});
-
-  final IconData icon;
-  final String message;
-  final Widget? action;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final spacing = theme.extension<AppSpacing>()!;
-    return Center(
-      child: SingleChildScrollView(
-        padding: EdgeInsets.all(spacing.lg),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            Icon(icon, size: 48, color: theme.colorScheme.onSurfaceVariant),
-            SizedBox(height: spacing.md),
-            Text(
-              message,
-              textAlign: TextAlign.center,
-              style: theme.textTheme.bodyLarge?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-            ),
-            if (action != null) ...<Widget>[
-              SizedBox(height: spacing.md),
-              action!,
-            ],
-          ],
-        ),
-      ),
     );
   }
 }

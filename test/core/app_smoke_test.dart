@@ -14,15 +14,27 @@ import 'package:quiz_arena/core/errors/app_exception.dart';
 import 'package:quiz_arena/core/settings/settings_repository.dart';
 import 'package:quiz_arena/core/theme/app_theme.dart';
 import 'package:quiz_arena/core/theme/theme_extensions.dart';
+import 'package:quiz_arena/data/repositories/fake_local_data.dart';
+import 'package:quiz_arena/features/leaderboard_profile/leaderboard_view.dart';
+import 'package:quiz_arena/features/leaderboard_profile/profile_view.dart';
 import 'package:quiz_arena/features/settings/settings_view_model.dart';
+import 'package:quiz_arena/features/splash_auth/auth_view.dart';
+import 'package:quiz_arena/features/splash_auth/splash_view.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
-  testWidgets('app starts at the home screen', (tester) async {
+  testWidgets('app opens with the splash, then sign-in, then home', (
+    tester,
+  ) async {
     await tester.pumpWidget(
       QuizArenaApp(settingsRepository: InMemorySettingsRepository()),
     );
 
+    expect(find.byType(SplashView), findsOneWidget);
+    await tester.pumpAndSettle();
+    expect(find.byType(AuthView), findsOneWidget);
+
+    await _continueAsGuest(tester);
     expect(find.text('Choose a game mode'), findsOneWidget);
     expect(find.byTooltip('Settings'), findsOneWidget);
     expect(find.byTooltip('Profile'), findsOneWidget);
@@ -41,6 +53,8 @@ void main() {
         ),
       ),
     );
+    await tester.pumpAndSettle();
+    await _continueAsGuest(tester);
 
     expect(
       Theme.of(tester.element(find.byType(Scaffold))).brightness,
@@ -134,35 +148,40 @@ void main() {
       onToggleTheme: (_) {},
       settingsViewModel: settingsViewModel,
     );
-    await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+    addTearDown(router.dispose);
+    addTearDown(settingsViewModel.dispose);
+    await tester.pumpWidget(_withAppFakes(router));
 
-    final routes = <String, String>{
-      RouteNames.root: 'Choose a game mode',
-      RouteNames.auth: 'Authentication placeholder',
-      RouteNames.home: 'Choose a game mode',
-      RouteNames.dailyChallenge: 'Daily challenge placeholder',
-      RouteNames.challengePath('challenge-1'):
-          'Challenge challenge-1 placeholder',
-      RouteNames.packs: 'Quick Maths',
-      RouteNames.packDetailPath('science'):
-          'This pack was not found. It may have been deleted.',
-      RouteNames.packNew: 'New pack',
-      RouteNames.packImport: 'Import a pack',
-      RouteNames.packEditPath('fake-pack-1'): 'Edit pack',
-      RouteNames.leaderboard: 'Leaderboard placeholder',
-      RouteNames.profilePath(uid: 'test-user'): 'Profile overview',
-      RouteNames.settings: 'Settings',
+    // The root shows the splash, which then hands over to sign-in.
+    expect(find.byType(SplashView), findsOneWidget);
+    await tester.pumpAndSettle();
+    expect(find.byType(AuthView), findsOneWidget);
+
+    final routes = <String, Finder>{
+      RouteNames.auth: find.byType(AuthView),
+      RouteNames.home: find.text('Choose a game mode'),
+      RouteNames.dailyChallenge: find.text('Daily challenge placeholder'),
+      RouteNames.challengePath('challenge-1'): find.text(
+        'Challenge challenge-1 placeholder',
+      ),
+      RouteNames.packs: find.text('Quick Maths'),
+      RouteNames.packDetailPath('science'): find.text(
+        'This pack was not found. It may have been deleted.',
+      ),
+      RouteNames.packNew: find.text('New pack'),
+      RouteNames.packImport: find.text('Import a pack'),
+      RouteNames.packEditPath('fake-pack-1'): find.text('Edit pack'),
+      RouteNames.leaderboard: find.byType(LeaderboardView),
+      RouteNames.profilePath(uid: 'test-user'): find.byType(ProfileView),
+      RouteNames.settings: find.text('Settings'),
     };
 
     for (final entry in routes.entries) {
       final path = entry.key;
       router.go(path);
       await tester.pumpAndSettle();
-      expect(find.text(entry.value), findsOneWidget, reason: 'Route $path');
+      expect(entry.value, findsOneWidget, reason: 'Route $path');
     }
-
-    router.dispose();
-    settingsViewModel.dispose();
   });
 
   testWidgets('profile embeds the settings tab and applies changes', (
@@ -178,16 +197,15 @@ void main() {
     addTearDown(router.dispose);
     addTearDown(settingsViewModel.dispose);
 
-    await tester.pumpWidget(MaterialApp.router(routerConfig: router));
-    router.go(RouteNames.profilePath(uid: 'test-user'));
+    await tester.pumpWidget(_withAppFakes(router));
+    router.go(RouteNames.profilePath(uid: fakeLocalPlayerId));
     await tester.pumpAndSettle();
 
-    expect(find.text('Profile overview'), findsOneWidget);
-    expect(find.text('Player ID: test-user'), findsOneWidget);
+    expect(find.text('QuizMaster'), findsWidgets);
 
-    await tester.tap(
-      find.byKey(const ValueKey<String>('profile-settings-button')),
-    );
+    // The default test window is 800 x 600, so the wide layout's section
+    // list is showing.
+    await tester.tap(find.byKey(const Key('profile-nav-settings')));
     await tester.pumpAndSettle();
 
     expect(find.text('Appearance'), findsOneWidget);
@@ -302,4 +320,18 @@ void main() {
     expect(exception, isA<Storage>());
     expect(exception.message, isNot(contains('Sensitive database details')));
   });
+}
+
+/// The router's screens with the app's fake repositories above them, as
+/// in [QuizArenaApp].
+Widget _withAppFakes(GoRouter router) => MultiProvider(
+  providers: buildAppProviders(const AppDependencyConfig.allFakes()),
+  child: MaterialApp.router(theme: AppTheme.light(), routerConfig: router),
+);
+
+/// From the sign-in screen, continues as a guest to the home screen.
+Future<void> _continueAsGuest(WidgetTester tester) async {
+  await tester.ensureVisible(find.byKey(const Key('auth-guest')));
+  await tester.tap(find.byKey(const Key('auth-guest')));
+  await tester.pumpAndSettle();
 }

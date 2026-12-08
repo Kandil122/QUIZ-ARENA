@@ -13,7 +13,7 @@ GoRouter createAppRouter({
   required SettingsViewModel settingsViewModel,
 }) {
   return GoRouter(
-    initialLocation: RouteNames.home,
+    initialLocation: RouteNames.root,
     routes: <RouteBase>[
       ...coreRoutes(
         onToggleTheme: onToggleTheme,

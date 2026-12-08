@@ -16,7 +16,7 @@ $features = Join-Path $root 'lib\features'
 
 # Patterns that mean "not from the theme"
 $patterns = @(
-    'Colors\.',          # Colors.red, Colors.white ...
+    '(?<![\w.])Colors\.',  # Colors.red, Colors.white ... (not colors.primary or QuizColors.light)
     'Color\(0x',         # Color(0xFF123456)
     'Color\.fromARGB\(',
     'Color\.fromRGBO\(',
@@ -32,7 +32,7 @@ $files = Get-ChildItem -Path $features -Recurse -Filter '*.dart'
 $hits = @()
 foreach ($pattern in $patterns) {
     if ($files) {
-        $hits += $files | Select-String -Pattern $pattern
+        $hits += $files | Select-String -Pattern $pattern -CaseSensitive
     }
 }
 

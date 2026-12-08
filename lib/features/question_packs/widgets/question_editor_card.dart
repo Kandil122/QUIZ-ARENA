@@ -160,7 +160,9 @@ class _OptionField extends StatelessWidget {
             decoration: InputDecoration(
               labelText: 'Option $label',
               helperText: isCorrect ? 'Correct answer' : null,
-              helperStyle: TextStyle(color: quizColors.correct),
+              helperStyle: theme.textTheme.bodySmall?.copyWith(
+                color: quizColors.correct,
+              ),
               counterText: '',
               filled: isCorrect,
               fillColor: isCorrect ? quizColors.correctSurface : null,

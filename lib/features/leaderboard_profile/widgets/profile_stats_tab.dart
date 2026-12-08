@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/theme/theme_extensions.dart';
+import '../../../core/widgets/error_state_widget.dart';
+import '../../../core/widgets/loading_state_widget.dart';
 import '../profile_view_model.dart';
 import 'state_message.dart';
 
@@ -26,9 +28,11 @@ class ProfileStatsTab extends StatelessWidget {
       );
     }
     final state = viewModel.profile;
-    if (state.loading) return const LoadingState(label: 'Loading stats');
+    if (state.loading) {
+      return const LoadingStateWidget(message: 'Loading stats');
+    }
     if (state.errorMessage != null) {
-      return StateMessage.error(
+      return ErrorStateWidget(
         message: state.errorMessage!,
         onRetry: viewModel.retryProfile,
       );
