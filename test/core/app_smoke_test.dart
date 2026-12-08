@@ -11,14 +11,21 @@ import 'package:quiz_arena/app/di/providers.dart';
 import 'package:quiz_arena/app/router/app_router.dart';
 import 'package:quiz_arena/app/router/route_names.dart';
 import 'package:quiz_arena/core/errors/app_exception.dart';
+import 'package:quiz_arena/core/settings/settings_repository.dart';
 import 'package:quiz_arena/core/theme/app_theme.dart';
 import 'package:quiz_arena/core/theme/theme_extensions.dart';
+import 'package:quiz_arena/features/settings/settings_view_model.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
-  testWidgets('app starts at the splash placeholder', (tester) async {
-    await tester.pumpWidget(const QuizArenaApp());
+  testWidgets('app starts at the home screen', (tester) async {
+    await tester.pumpWidget(
+      QuizArenaApp(settingsRepository: InMemorySettingsRepository()),
+    );
 
-    expect(find.text('Splash placeholder'), findsOneWidget);
+    expect(find.text('Choose a game mode'), findsOneWidget);
+    expect(find.byTooltip('Settings'), findsOneWidget);
+    expect(find.byTooltip('Profile'), findsOneWidget);
     final appContext = tester.element(find.byType(Scaffold));
     expect(
       Provider.of<AppDependencyConfig>(appContext, listen: false).useFakes,
@@ -26,37 +33,45 @@ void main() {
     );
   });
 
-  testWidgets('theme button toggles the app to dark mode', (tester) async {
-    await tester.pumpWidget(const QuizArenaApp(themeMode: ThemeMode.light));
+  testWidgets('home settings switch the app to dark mode', (tester) async {
+    await tester.pumpWidget(
+      QuizArenaApp(
+        settingsRepository: InMemorySettingsRepository(
+          initialSettings: const AppSettings(themeMode: ThemeMode.light),
+        ),
+      ),
+    );
 
     expect(
       Theme.of(tester.element(find.byType(Scaffold))).brightness,
       Brightness.light,
     );
-    await tester.tap(find.byTooltip('Switch to dark mode'));
+    await tester.tap(find.byTooltip('Settings'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Dark'));
     await tester.pumpAndSettle();
 
     expect(
       Theme.of(tester.element(find.byType(Scaffold))).brightness,
       Brightness.dark,
     );
-    expect(find.byTooltip('Switch to light mode'), findsOneWidget);
   });
 
-  testWidgets('app switches between light and dark themes', (tester) async {
-    await tester.pumpWidget(
-      QuizArenaApp(key: UniqueKey(), themeMode: ThemeMode.light),
-    );
-
-    final lightContext = tester.element(find.byType(Scaffold));
-    expect(Theme.of(lightContext).brightness, Brightness.light);
+  testWidgets('app restores the saved theme mode on startup', (tester) async {
+    SharedPreferences.setMockInitialValues(<String, Object>{
+      'settings.themeMode': 'dark',
+    });
+    final preferences = await SharedPreferences.getInstance();
 
     await tester.pumpWidget(
-      QuizArenaApp(key: UniqueKey(), themeMode: ThemeMode.dark),
+      QuizArenaApp(
+        settingsRepository: SharedPreferencesSettingsRepository(preferences),
+      ),
     );
 
-    final darkContext = tester.element(find.byType(Scaffold));
-    expect(Theme.of(darkContext).brightness, Brightness.dark);
+    final appContext = tester.element(find.byType(Scaffold));
+    expect(Theme.of(appContext).brightness, Brightness.dark);
   });
 
   test('theme exposes spacing, radii and quiz-colour extensions', () {
@@ -78,7 +93,7 @@ void main() {
   });
 
   test('route names cover the app feature destinations', () {
-    expect(RouteNames.splash, '/');
+    expect(RouteNames.root, '/');
     expect(RouteNames.auth, '/auth');
     expect(RouteNames.home, '/home');
     expect(RouteNames.gameSetup, '/game/setup');
@@ -107,14 +122,20 @@ void main() {
     expect(RouteNames.profilePath(uid: 'player 1'), '/profile?uid=player+1');
   });
 
-  testWidgets('all routes open their placeholder destination', (tester) async {
-    final GoRouter router = createAppRouter(onToggleTheme: (_) {});
+  testWidgets('all routes open their registered destination', (tester) async {
+    final settingsViewModel = SettingsViewModel(
+      repository: InMemorySettingsRepository(),
+    );
+    final GoRouter router = createAppRouter(
+      onToggleTheme: (_) {},
+      settingsViewModel: settingsViewModel,
+    );
     await tester.pumpWidget(MaterialApp.router(routerConfig: router));
 
     final routes = <String, String>{
-      RouteNames.splash: 'Splash placeholder',
+      RouteNames.root: 'Choose a game mode',
       RouteNames.auth: 'Authentication placeholder',
-      RouteNames.home: 'Home placeholder',
+      RouteNames.home: 'Choose a game mode',
       RouteNames.gameSetup: 'Game setup placeholder',
       RouteNames.question: 'Question placeholder',
       RouteNames.results: 'Results placeholder',
@@ -124,8 +145,8 @@ void main() {
       RouteNames.packs: 'Question packs placeholder',
       RouteNames.packDetailPath('science'): 'Question pack science placeholder',
       RouteNames.leaderboard: 'Leaderboard placeholder',
-      RouteNames.profilePath(uid: 'test-user'): 'Profile test-user placeholder',
-      RouteNames.settings: 'Settings placeholder',
+      RouteNames.profilePath(uid: 'test-user'): 'Profile overview',
+      RouteNames.settings: 'Settings',
     };
 
     for (final entry in routes.entries) {
@@ -136,6 +157,39 @@ void main() {
     }
 
     router.dispose();
+    settingsViewModel.dispose();
+  });
+
+  testWidgets('profile embeds the settings tab and applies changes', (
+    tester,
+  ) async {
+    final settingsViewModel = SettingsViewModel(
+      repository: InMemorySettingsRepository(),
+    );
+    final GoRouter router = createAppRouter(
+      onToggleTheme: (_) {},
+      settingsViewModel: settingsViewModel,
+    );
+    addTearDown(router.dispose);
+    addTearDown(settingsViewModel.dispose);
+
+    await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+    router.go(RouteNames.profilePath(uid: 'test-user'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Profile overview'), findsOneWidget);
+    expect(find.text('Player ID: test-user'), findsOneWidget);
+
+    await tester.tap(
+      find.byKey(const ValueKey<String>('profile-settings-button')),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Appearance'), findsOneWidget);
+    await tester.tap(find.text('Dark'));
+    await tester.pumpAndSettle();
+
+    expect(settingsViewModel.settings.themeMode, ThemeMode.dark);
   });
 
   test('dependency configuration supports global and area fake switches', () {

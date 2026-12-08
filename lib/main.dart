@@ -1,7 +1,9 @@
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app/app.dart';
+import 'core/settings/settings_repository.dart';
 import 'firebase_options.dart';
 
 /// Entry point. Owner: Member A.
@@ -12,9 +14,14 @@ import 'firebase_options.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  // D-02 (#50): connect to the Firebase project before the first frame,
-  // so Auth and Firestore are ready when the splash screen checks sign-in.
+  // D-02 (#50): initialize Firebase before building routes that use auth and
+  // Firestore.
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
 
-  runApp(const QuizArenaApp());
+  final preferences = await SharedPreferences.getInstance();
+  runApp(
+    QuizArenaApp(
+      settingsRepository: SharedPreferencesSettingsRepository(preferences),
+    ),
+  );
 }
