@@ -1,7 +1,9 @@
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app/app.dart';
+import 'core/settings/settings_repository.dart';
 import 'firebase_options.dart';
 
 /// Entry point. Owner: Member A.
@@ -16,5 +18,10 @@ Future<void> main() async {
   // so Auth and Firestore are ready when the splash screen checks sign-in.
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
 
-  runApp(const QuizArenaApp());
+  final preferences = await SharedPreferences.getInstance();
+  runApp(
+    QuizArenaApp(
+      settingsRepository: SharedPreferencesSettingsRepository(preferences),
+    ),
+  );
 }

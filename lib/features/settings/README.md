@@ -2,4 +2,6 @@
 
 **Owner:** A
 
-Settings tab content: theme, voice, reminder time.
+`SettingsTab` is a reusable view for theme mode, voice narration and reminder
+time. `SettingsViewModel` persists changes through the core settings
+repository and applies theme changes immediately.
