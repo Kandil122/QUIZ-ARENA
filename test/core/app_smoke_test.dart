@@ -142,8 +142,9 @@ void main() {
       RouteNames.dailyChallenge: 'Daily challenge placeholder',
       RouteNames.challengePath('challenge-1'):
           'Challenge challenge-1 placeholder',
-      RouteNames.packs: 'Question packs placeholder',
-      RouteNames.packDetailPath('science'): 'Question pack science placeholder',
+      RouteNames.packs: 'Quick Maths',
+      RouteNames.packDetailPath('science'):
+          'This pack was not found. It may have been deleted.',
       RouteNames.leaderboard: 'Leaderboard placeholder',
       RouteNames.profilePath(uid: 'test-user'): 'Profile overview',
       RouteNames.settings: 'Settings',
