@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/theme/theme_extensions.dart';
+import 'wide_layout.dart';
 import 'widgets/animated_logo.dart';
 
 /// First screen of the app: the animated logo, the app name and a loading
@@ -13,16 +14,6 @@ class SplashView extends StatefulWidget {
 
   /// Called once the logo animation has finished.
   final VoidCallback? onAnimationCompleted;
-
-  /// Width at which the splash switches to the side-by-side layout. Matches
-  /// the A-04 rule: 600 dp or wider, or landscape, counts as wide.
-  static const double wideBreakpoint = 600;
-
-  static bool isWide(BuildContext context) {
-    final size = MediaQuery.sizeOf(context);
-    return size.width >= wideBreakpoint ||
-        MediaQuery.orientationOf(context) == Orientation.landscape;
-  }
 
   @override
   State<SplashView> createState() => _SplashViewState();
@@ -39,7 +30,7 @@ class _SplashViewState extends State<SplashView> {
 
   @override
   Widget build(BuildContext context) {
-    final wide = SplashView.isWide(context);
+    final wide = isWideLayout(context);
     final spacing = Theme.of(context).extension<AppSpacing>()!;
 
     final logo = AnimatedLogo(
