@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'app/app.dart';
 import 'core/config/env_config.dart';
 import 'core/settings/settings_repository.dart';
+import 'data/local/app_database.dart';
 import 'firebase_options.dart';
 
 /// Entry point. Owner: Member A.
@@ -17,6 +18,10 @@ Future<void> main() async {
   // D-02 (#50): initialize Firebase before building routes that use auth and
   // Firestore.
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+
+  // C-05 (#38): open the local SQLite database so migration v1 creates all
+  // tables and indexes on first launch.
+  await AppDatabase.instance.database;
 
   final preferences = await SharedPreferences.getInstance();
   runApp(
