@@ -37,7 +37,12 @@ class ProfileHeader extends StatelessWidget {
             backgroundColor: colors.primary,
             foregroundColor: colors.onPrimary,
             child: viewModel.hasAccount
-                ? Text(initial, style: theme.textTheme.titleLarge)
+                ? Text(
+                    initial,
+                    style: theme.textTheme.titleLarge?.copyWith(
+                      color: colors.onPrimary,
+                    ),
+                  )
                 : const Icon(Icons.person_outline),
           ),
           SizedBox(width: spacing.md),
