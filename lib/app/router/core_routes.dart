@@ -14,19 +14,6 @@ List<GoRoute> coreRoutes({
   required SettingsViewModel settingsViewModel,
 }) => <GoRoute>[
   GoRoute(
-    path: RouteNames.root,
-    name: 'root',
-    redirect: (context, state) => RouteNames.home,
-  ),
-  GoRoute(
-    path: RouteNames.auth,
-    name: 'auth',
-    builder: (context, state) => PlaceholderScreen(
-      title: 'Authentication',
-      onToggleTheme: onToggleTheme,
-    ),
-  ),
-  GoRoute(
     path: RouteNames.home,
     name: 'home',
     builder: (context, state) => HomeScreen(

@@ -1,0 +1,233 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:quiz_arena/core/theme/app_theme.dart';
+import 'package:quiz_arena/features/splash_auth/auth_view.dart';
+import 'package:quiz_arena/features/splash_auth/auth_view_model.dart';
+
+void main() {
+  const phone = Size(390, 844);
+  const phoneLandscape = Size(844, 390);
+  const tablet = Size(1024, 768);
+
+  final submitted = <AuthFormData>[];
+  var guestTaps = 0;
+
+  setUp(() {
+    submitted.clear();
+    guestTaps = 0;
+  });
+
+  Widget app({ThemeMode themeMode = ThemeMode.light, AuthViewModel? vm}) {
+    return MaterialApp(
+      theme: AppTheme.light(),
+      darkTheme: AppTheme.dark(),
+      themeMode: themeMode,
+      home: AuthView(
+        viewModel: vm,
+        onSubmit: submitted.add,
+        onContinueAsGuest: () => guestTaps++,
+      ),
+    );
+  }
+
+  void setSize(WidgetTester tester, Size size) {
+    tester.view.physicalSize = size;
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+  }
+
+  Future<void> tapKey(WidgetTester tester, String key) async {
+    final finder = find.byKey(Key(key));
+    await tester.ensureVisible(finder);
+    await tester.pumpAndSettle();
+    await tester.tap(finder);
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> enter(WidgetTester tester, String key, String text) async {
+    final finder = find.byKey(Key(key));
+    await tester.ensureVisible(finder);
+    await tester.enterText(finder, text);
+  }
+
+  testWidgets('starts on the login form', (tester) async {
+    setSize(tester, phone);
+    await tester.pumpWidget(app());
+
+    expect(find.text('Welcome back'), findsOneWidget);
+    expect(find.byKey(const Key('auth-email')), findsOneWidget);
+    expect(find.byKey(const Key('auth-password')), findsOneWidget);
+    expect(find.byKey(const Key('auth-nickname')), findsNothing);
+    expect(find.byKey(const Key('auth-guest')), findsOneWidget);
+  });
+
+  testWidgets('login submits the typed email and password', (tester) async {
+    setSize(tester, phone);
+    await tester.pumpWidget(app());
+
+    await enter(tester, 'auth-email', ' player@example.com ');
+    await enter(tester, 'auth-password', 'secret1');
+    await tapKey(tester, 'auth-submit');
+
+    expect(submitted, hasLength(1));
+    expect(submitted.single.mode, AuthMode.login);
+    expect(submitted.single.email, 'player@example.com');
+    expect(submitted.single.password, 'secret1');
+  });
+
+  testWidgets('login shows field errors and does not submit when empty', (
+    tester,
+  ) async {
+    setSize(tester, phone);
+    await tester.pumpWidget(app());
+
+    await tapKey(tester, 'auth-submit');
+
+    expect(find.text('Enter your email.'), findsOneWidget);
+    expect(find.text('Enter your password.'), findsOneWidget);
+    expect(submitted, isEmpty);
+  });
+
+  testWidgets('register form has nickname, email, password and confirm', (
+    tester,
+  ) async {
+    setSize(tester, phone);
+    await tester.pumpWidget(app());
+
+    await tapKey(tester, 'auth-switch-mode');
+    expect(find.text('Create your account'), findsOneWidget);
+    for (final key in <String>[
+      'auth-nickname',
+      'auth-email',
+      'auth-password',
+      'auth-confirm-password',
+    ]) {
+      expect(find.byKey(Key(key)), findsOneWidget, reason: key);
+    }
+
+    await enter(tester, 'auth-nickname', 'QuizMaster');
+    await enter(tester, 'auth-email', 'player@example.com');
+    await enter(tester, 'auth-password', 'secret1');
+    await enter(tester, 'auth-confirm-password', 'secret2');
+    await tapKey(tester, 'auth-submit');
+    expect(find.text('Passwords do not match.'), findsOneWidget);
+    expect(submitted, isEmpty);
+
+    await enter(tester, 'auth-confirm-password', 'secret1');
+    await tapKey(tester, 'auth-submit');
+    expect(submitted.single.mode, AuthMode.register);
+    expect(submitted.single.nickname, 'QuizMaster');
+  });
+
+  testWidgets('forgot password opens recovery and keeps the email', (
+    tester,
+  ) async {
+    setSize(tester, phone);
+    await tester.pumpWidget(app());
+
+    await enter(tester, 'auth-email', 'player@example.com');
+    await tapKey(tester, 'auth-forgot-password');
+
+    expect(find.text('Reset your password'), findsOneWidget);
+    expect(find.byKey(const Key('auth-password')), findsNothing);
+    expect(find.byKey(const Key('auth-guest')), findsNothing);
+    expect(find.text('player@example.com'), findsOneWidget);
+
+    await tapKey(tester, 'auth-submit');
+    expect(submitted.single.mode, AuthMode.recover);
+    expect(submitted.single.email, 'player@example.com');
+
+    await tapKey(tester, 'auth-switch-mode');
+    expect(find.text('Welcome back'), findsOneWidget);
+  });
+
+  testWidgets('continue as guest calls its callback', (tester) async {
+    setSize(tester, phone);
+    await tester.pumpWidget(app());
+
+    await tapKey(tester, 'auth-guest');
+    expect(guestTaps, 1);
+  });
+
+  testWidgets('typed text and the current form survive rotation', (
+    tester,
+  ) async {
+    setSize(tester, phone);
+    await tester.pumpWidget(app());
+
+    await tapKey(tester, 'auth-switch-mode');
+    await enter(tester, 'auth-nickname', 'QuizMaster');
+    await enter(tester, 'auth-email', 'player@example.com');
+    await enter(tester, 'auth-password', 'secret1');
+    expect(find.byKey(const Key('auth-phone')), findsOneWidget);
+
+    setSize(tester, phoneLandscape);
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('auth-wide')), findsOneWidget);
+    expect(find.text('Create your account'), findsOneWidget);
+    expect(find.text('QuizMaster'), findsOneWidget);
+    expect(find.text('player@example.com'), findsOneWidget);
+    expect(find.text('secret1'), findsOneWidget);
+
+    setSize(tester, phone);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('auth-phone')), findsOneWidget);
+    expect(find.text('QuizMaster'), findsOneWidget);
+  });
+
+  testWidgets('busy state disables the buttons and error banner shows', (
+    tester,
+  ) async {
+    setSize(tester, phone);
+    final vm = AuthViewModel();
+    addTearDown(vm.dispose);
+    await tester.pumpWidget(app(vm: vm));
+
+    vm
+      ..setBusy(true)
+      ..setError('Wrong email or password.');
+    await tester.pump();
+
+    expect(find.text('Wrong email or password.'), findsOneWidget);
+    final submit = tester.widget<FilledButton>(
+      find.byKey(const Key('auth-submit')),
+    );
+    expect(submit.onPressed, isNull);
+    final guest = find.byKey(const Key('auth-guest'));
+    await tester.ensureVisible(guest);
+    await tester.tap(guest, warnIfMissed: false);
+    expect(guestTaps, 0);
+  });
+
+  for (final mode in <ThemeMode>[ThemeMode.light, ThemeMode.dark]) {
+    for (final size in <Size>[phone, phoneLandscape, tablet]) {
+      for (final authMode in AuthMode.values) {
+        testWidgets('${authMode.name} renders in ${mode.name} theme at $size', (
+          tester,
+        ) async {
+          setSize(tester, size);
+          final vm = AuthViewModel(initialMode: authMode);
+          addTearDown(vm.dispose);
+          await tester.pumpWidget(app(themeMode: mode, vm: vm));
+          await tester.pumpAndSettle();
+
+          final wide = size.width >= 600;
+          expect(
+            find.byKey(Key(wide ? 'auth-wide' : 'auth-phone')),
+            findsOneWidget,
+          );
+          final formWidth = tester
+              .getSize(find.byKey(const Key('auth-submit')))
+              .width;
+          expect(formWidth, lessThanOrEqualTo(AuthView.maxFormWidth));
+          expect(
+            Theme.of(tester.element(find.byType(AuthView))).brightness,
+            mode == ThemeMode.dark ? Brightness.dark : Brightness.light,
+          );
+          expect(tester.takeException(), isNull);
+        });
+      }
+    }
+  }
+}

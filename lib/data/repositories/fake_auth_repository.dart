@@ -3,6 +3,7 @@ import 'dart:async';
 import '../../core/errors/app_exception.dart';
 import '../../domain/models/auth_user.dart';
 import '../../domain/repositories/auth_repository.dart';
+import 'fake_local_data.dart';
 import 'fake_social_stream.dart';
 
 /// In-memory [AuthRepository] for layouts and tests. Owner: Member D.
@@ -11,6 +12,18 @@ import 'fake_social_stream.dart';
 /// [Auth] for a wrong email or password, [Validation] for bad input.
 class FakeAuthRepository implements AuthRepository {
   FakeAuthRepository({AuthUser? signedInAs}) : _current = signedInAs;
+
+  /// Signed out, with one sample account that logs in as the sample local
+  /// player ([fakeLocalPlayerId], QuizMaster), so the profile, history and
+  /// leaderboard show that player's data in the running app.
+  factory FakeAuthRepository.withSampleAccount() => FakeAuthRepository()
+    .._accounts[sampleEmail] = (
+      uid: fakeLocalPlayerId,
+      password: samplePassword,
+    );
+
+  static const String sampleEmail = 'quizmaster@example.com';
+  static const String samplePassword = 'quizarena';
 
   /// Email (lower-case) → account.
   final Map<String, ({String uid, String password})> _accounts = {};

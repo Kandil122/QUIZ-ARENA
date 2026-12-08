@@ -16,7 +16,7 @@ import 'provider_bindings.dart';
 /// versions are added in D-07 to D-14 and switched on in A-13.
 List<SingleChildWidget> _socialFakes() => <SingleChildWidget>[
   Provider<AuthRepository>(
-    create: (_) => FakeAuthRepository(),
+    create: (_) => FakeAuthRepository.withSampleAccount(),
     dispose: (_, auth) => (auth as FakeAuthRepository).dispose(),
   ),
   Provider<LeaderboardRepository>(
@@ -30,7 +30,7 @@ List<SingleChildWidget> _socialFakes() => <SingleChildWidget>[
         previous ?? (board as FakeLeaderboardRepository).profiles,
   ),
   Provider<ChallengeRepository>(
-    create: (_) => FakeChallengeRepository(),
+    create: (_) => FakeChallengeRepository.withSampleData(),
     dispose: (_, challenges) =>
         (challenges as FakeChallengeRepository).dispose(),
   ),

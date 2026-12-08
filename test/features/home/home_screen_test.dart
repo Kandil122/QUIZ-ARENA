@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
+import 'package:provider/single_child_widget.dart';
+import 'package:quiz_arena/app/di/providers.dart';
 import 'package:quiz_arena/app/router/app_router.dart';
 import 'package:quiz_arena/app/router/route_names.dart';
 import 'package:quiz_arena/core/settings/settings_repository.dart';
@@ -11,6 +13,8 @@ import 'package:quiz_arena/core/theme/app_theme.dart';
 import 'package:quiz_arena/data/repositories/fake_trivia_repository.dart';
 import 'package:quiz_arena/domain/repositories/trivia_repository.dart';
 import 'package:quiz_arena/features/game_setup/game_setup_screen.dart';
+import 'package:quiz_arena/features/leaderboard_profile/leaderboard_view.dart';
+import 'package:quiz_arena/features/leaderboard_profile/profile_view.dart';
 import 'package:quiz_arena/features/settings/settings_view_model.dart';
 
 void main() {
@@ -60,7 +64,7 @@ void main() {
 
     await tester.tap(find.byTooltip('Profile'));
     await tester.pumpAndSettle();
-    expect(find.text('Profile overview'), findsOneWidget);
+    expect(find.byType(ProfileView), findsOneWidget);
     expect(find.byType(BackButton), findsOneWidget);
 
     await tester.tap(find.byType(BackButton));
@@ -118,11 +122,11 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Choose a game mode'), findsOneWidget);
 
-    final links = <String, String>{
-      'Game setup': 'Game setup placeholder',
-      'Question packs': 'Quick Maths',
-      'Leaderboard': 'Leaderboard placeholder',
-      'Profile': 'Profile overview',
+    final links = <String, Finder>{
+      'Game setup': find.byType(GameSetupScreen),
+      'Question packs': find.text('Quick Maths'),
+      'Leaderboard': find.byType(LeaderboardView),
+      'Profile': find.byType(ProfileView),
     };
 
     for (final entry in links.entries) {
@@ -130,7 +134,7 @@ void main() {
       await tester.ensureVisible(link);
       await tester.tap(link);
       await tester.pumpAndSettle();
-      expect(find.text(entry.value), findsOneWidget);
+      expect(entry.value, findsOneWidget);
       expect(find.byType(BackButton), findsOneWidget);
 
       await tester.tap(find.byType(BackButton));
@@ -189,8 +193,13 @@ Future<void> _pumpHome(
 }) async {
   final selectedTheme = theme ?? AppTheme.light();
   await tester.pumpWidget(
-    Provider<TriviaRepository>.value(
-      value: FakeTriviaRepository(random: Random(1)),
+    MultiProvider(
+      providers: <SingleChildWidget>[
+        ...buildAppProviders(const AppDependencyConfig.allFakes()),
+        Provider<TriviaRepository>.value(
+          value: FakeTriviaRepository(random: Random(1)),
+        ),
+      ],
       child: MaterialApp.router(
         theme: AppTheme.light(),
         darkTheme: AppTheme.dark(),
