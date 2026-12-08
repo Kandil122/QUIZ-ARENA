@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/theme/theme_extensions.dart';
+import 'app_logo.dart';
 
-/// The Quiz Arena logo mark. It pops in and fades in once when it is first
+/// The [AppLogo] mark, animated. It pops in and fades in once when it is first
 /// built, then calls [onCompleted].
 ///
 /// When the platform asks for reduced motion the logo appears at full size
@@ -79,44 +79,13 @@ class _AnimatedLogoState extends State<AnimatedLogo>
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    final radii = Theme.of(context).extension<AppRadii>()!;
-
-    return Semantics(
-      label: 'Quiz Arena logo',
-      image: true,
-      child: FadeTransition(
-        opacity: _fade,
-        child: RotationTransition(
-          turns: _turn,
-          child: ScaleTransition(
-            scale: _scale,
-            child: SizedBox.square(
-              dimension: widget.size,
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(radii.xl),
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: <Color>[colors.primary, colors.tertiary],
-                  ),
-                  boxShadow: <BoxShadow>[
-                    BoxShadow(
-                      color: colors.primary.withValues(alpha: 0.35),
-                      blurRadius: widget.size / 5,
-                      offset: Offset(0, widget.size / 16),
-                    ),
-                  ],
-                ),
-                child: Icon(
-                  Icons.quiz_rounded,
-                  size: widget.size * 0.56,
-                  color: colors.onPrimary,
-                ),
-              ),
-            ),
-          ),
+    return FadeTransition(
+      opacity: _fade,
+      child: RotationTransition(
+        turns: _turn,
+        child: ScaleTransition(
+          scale: _scale,
+          child: AppLogo(size: widget.size),
         ),
       ),
     );
