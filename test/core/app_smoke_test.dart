@@ -101,6 +101,10 @@ void main() {
     expect(RouteNames.results, '/game/results');
     expect(RouteNames.packs, '/packs');
     expect(RouteNames.packDetail, '/packs/:packId');
+    expect(RouteNames.packNew, '/packs/new');
+    expect(RouteNames.packImport, '/packs/import');
+    expect(RouteNames.packEdit, '/packs/:packId/edit');
+    expect(RouteNames.packEditPath('fake-pack-1'), '/packs/fake-pack-1/edit');
     expect(RouteNames.dailyChallenge, '/game/daily');
     expect(RouteNames.challenge, '/game/challenge/:challengeId');
     expect(RouteNames.leaderboard, '/leaderboard');
@@ -145,6 +149,9 @@ void main() {
       RouteNames.packs: 'Quick Maths',
       RouteNames.packDetailPath('science'):
           'This pack was not found. It may have been deleted.',
+      RouteNames.packNew: 'New pack',
+      RouteNames.packImport: 'Import a pack',
+      RouteNames.packEditPath('fake-pack-1'): 'Edit pack',
       RouteNames.leaderboard: 'Leaderboard placeholder',
       RouteNames.profilePath(uid: 'test-user'): 'Profile overview',
       RouteNames.settings: 'Settings',

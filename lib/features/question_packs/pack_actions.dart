@@ -14,11 +14,15 @@ class PackNavigation {
     required this.onEdit,
     required this.onCreate,
     required this.onOpenDetail,
+    this.onImport,
   });
 
   final ValueChanged<QuestionPack> onPlay;
   final ValueChanged<QuestionPack> onEdit;
   final VoidCallback onCreate;
+
+  /// Opens the import-by-code screen. Null hides the import button.
+  final VoidCallback? onImport;
 
   /// Phone layout only: open the pack on its own screen.
   final ValueChanged<QuestionPack> onOpenDetail;
