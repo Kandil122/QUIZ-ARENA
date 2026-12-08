@@ -2,4 +2,6 @@
 
 **Owner:** A
 
-Shared buttons and loading / error / empty state widgets.
+Shared `PrimaryButton`, `LoadingStateWidget`, `ErrorStateWidget` (with retry),
+and `EmptyStateWidget`. These widgets use the app theme and `AppSpacing`
+extension for presentation.
