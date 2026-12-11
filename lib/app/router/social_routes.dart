@@ -11,7 +11,6 @@ import '../../features/leaderboard_profile/profile_view.dart';
 import '../../features/settings/settings_tab.dart';
 import '../../features/settings/settings_view_model.dart';
 import '../../features/splash_auth/auth_view.dart';
-import '../../features/splash_auth/auth_view_model.dart';
 import '../../features/splash_auth/splash_view.dart';
 import 'route_names.dart';
 
@@ -36,11 +35,8 @@ List<GoRoute> socialRoutes({
   GoRoute(
     path: RouteNames.auth,
     name: 'auth',
-    builder: (context, state) => AuthView(
-      onSubmit: (form) => unawaited(_submitAuth(context, form)),
-      onContinueAsGuest: () =>
-          unawaited(_runAuth(context, (auth) => auth.signInAsGuest())),
-    ),
+    builder: (context, state) =>
+        AuthView(onSignedIn: () => context.go(RouteNames.home)),
   ),
   GoRoute(
     path: RouteNames.leaderboard,
@@ -62,53 +58,13 @@ List<GoRoute> socialRoutes({
   ),
 ];
 
-/// Sends the auth form to the [AuthRepository]. D-07 (#55) moves this into
-/// the auth view model with busy and inline error states.
-Future<void> _submitAuth(BuildContext context, AuthFormData form) {
-  switch (form.mode) {
-    case AuthMode.login:
-      return _runAuth(
-        context,
-        (auth) =>
-            auth.signInWithEmail(email: form.email, password: form.password),
-      );
-    case AuthMode.register:
-      return _runAuth(
-        context,
-        (auth) => auth.register(email: form.email, password: form.password),
-      );
-    case AuthMode.recover:
-      return _runAuth(
-        context,
-        (auth) => auth.sendPasswordReset(form.email),
-        thenGoHome: false,
-        successMessage:
-            'If that email has an account, a reset link is on '
-            'its way.',
-      );
-  }
-}
-
-Future<void> _runAuth(
-  BuildContext context,
-  Future<Object?> Function(AuthRepository auth) action, {
-  bool thenGoHome = true,
-  String? successMessage,
-}) async {
+Future<void> _signOut(BuildContext context) async {
   final messenger = ScaffoldMessenger.of(context);
   try {
-    await action(context.read<AuthRepository>());
+    await context.read<AuthRepository>().signOut();
   } on AppException catch (error) {
     messenger.showSnackBar(SnackBar(content: Text(error.message)));
     return;
   }
-  if (successMessage != null) {
-    messenger.showSnackBar(SnackBar(content: Text(successMessage)));
-  }
-  if (thenGoHome && context.mounted) context.go(RouteNames.home);
-}
-
-Future<void> _signOut(BuildContext context) async {
-  await context.read<AuthRepository>().signOut();
   if (context.mounted) context.go(RouteNames.auth);
 }

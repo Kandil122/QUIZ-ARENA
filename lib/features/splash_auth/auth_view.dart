@@ -1,7 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../../core/responsive/breakpoints.dart';
 import '../../core/theme/theme_extensions.dart';
+import '../../domain/repositories/auth_repository.dart';
 import 'auth_view_model.dart';
 import 'widgets/app_logo.dart';
 import 'widgets/auth_form.dart';
@@ -9,22 +13,17 @@ import 'widgets/auth_form.dart';
 /// Log in, register, recover a password or continue as a guest.
 /// Owner: Member D.
 ///
-/// The `/auth` route passes [onSubmit] and [onContinueAsGuest] through to
-/// the [AuthRepository]. D-07 (#55) moves that into the view model, with
-/// busy and inline error states.
+/// [AuthViewModel] does the work; the `/auth` route decides where to go next
+/// through [onSignedIn].
 class AuthView extends StatefulWidget {
-  const AuthView({
-    this.viewModel,
-    this.onSubmit,
-    this.onContinueAsGuest,
-    super.key,
-  });
+  const AuthView({this.viewModel, this.onSignedIn, super.key});
 
-  /// Pass one in to drive the screen from outside (tests, D-07). When null
-  /// the screen creates and owns its own.
+  /// Pass one in for tests. When null, the screen builds its own from the
+  /// [AuthRepository] provider.
   final AuthViewModel? viewModel;
-  final ValueChanged<AuthFormData>? onSubmit;
-  final VoidCallback? onContinueAsGuest;
+
+  /// Called after logging in, registering or continuing as a guest.
+  final VoidCallback? onSignedIn;
 
   /// Forms never get wider than this, so they stay readable on tablets.
   static const double maxFormWidth = 440;
@@ -34,12 +33,17 @@ class AuthView extends StatefulWidget {
 }
 
 class _AuthViewState extends State<AuthView> {
-  late final AuthViewModel _viewModel = widget.viewModel ?? AuthViewModel();
+  late final AuthViewModel _viewModel =
+      widget.viewModel ?? AuthViewModel(auth: context.read<AuthRepository>());
   final AuthControllers _controllers = AuthControllers();
 
   /// Keeps the same form state (field errors, password visibility) when
   /// rotation moves the form between the phone and wide layouts.
   final GlobalKey _formKey = GlobalKey(debugLabel: 'auth-form');
+
+  Future<void> _finish(Future<bool> signIn) async {
+    if (await signIn && mounted) widget.onSignedIn?.call();
+  }
 
   @override
   void dispose() {
@@ -62,8 +66,9 @@ class _AuthViewState extends State<AuthView> {
             key: _formKey,
             viewModel: _viewModel,
             controllers: _controllers,
-            onSubmit: widget.onSubmit ?? (_) {},
-            onContinueAsGuest: widget.onContinueAsGuest ?? () {},
+            onSubmit: (form) => unawaited(_finish(_viewModel.submit(form))),
+            onContinueAsGuest: () =>
+                unawaited(_finish(_viewModel.continueAsGuest())),
           ),
         );
 

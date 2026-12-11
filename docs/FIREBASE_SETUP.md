@@ -79,6 +79,16 @@ flutterfire configure --project=quiz-arena-742ef --platforms=android
 
 This creates `lib/firebase_options.dart` and `android/app/google-services.json`. Both are safe to commit to our **private** repo: they identify the project, while access is controlled by Auth and the security rules.
 
+## 6. Testing sign-in on a device: D-07 (#55)
+
+`integration_test/auth_flow_test.dart` runs register, login, password reset, guest and sign-out through the real screens and the real Firebase SDK. Firebase Auth itself runs in the **local Firebase emulator**, so no test accounts reach the live project. Start an Android emulator, then run:
+
+```powershell
+firebase emulators:exec --only auth "flutter test integration_test/auth_flow_test.dart"
+```
+
+The Firebase emulator needs JDK 21 or newer. The app itself still uses the fake sign-in until A-13 (#13) switches the providers.
+
 ## Checklist for #49
 
 - [x] Project created, Project ID written above

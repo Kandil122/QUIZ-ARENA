@@ -1,8 +1,36 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:quiz_arena/core/theme/app_theme.dart';
+import 'package:quiz_arena/data/repositories/fake_auth_repository.dart';
+import 'package:quiz_arena/domain/models/auth_user.dart';
 import 'package:quiz_arena/features/splash_auth/auth_view.dart';
 import 'package:quiz_arena/features/splash_auth/auth_view_model.dart';
+
+/// The fake, with a switch to keep sign-in requests waiting.
+class _SlowAuth extends FakeAuthRepository {
+  final pending = Completer<AuthUser>();
+
+  @override
+  Future<AuthUser> signInWithEmail({
+    required String email,
+    required String password,
+  }) => pending.future;
+}
+
+/// Records what the form submits before passing it on.
+class _RecordingViewModel extends AuthViewModel {
+  _RecordingViewModel({required super.auth, required this.submitted});
+
+  final List<AuthFormData> submitted;
+
+  @override
+  Future<bool> submit(AuthFormData form) {
+    submitted.add(form);
+    return super.submit(form);
+  }
+}
 
 void main() {
   const phone = Size(390, 844);
@@ -10,12 +38,16 @@ void main() {
   const tablet = Size(1024, 768);
 
   final submitted = <AuthFormData>[];
-  var guestTaps = 0;
+  var signedIn = 0;
+  late FakeAuthRepository auth;
 
   setUp(() {
     submitted.clear();
-    guestTaps = 0;
+    signedIn = 0;
+    auth = FakeAuthRepository.withSampleAccount();
   });
+
+  tearDown(() => auth.dispose());
 
   Widget app({ThemeMode themeMode = ThemeMode.light, AuthViewModel? vm}) {
     return MaterialApp(
@@ -23,9 +55,8 @@ void main() {
       darkTheme: AppTheme.dark(),
       themeMode: themeMode,
       home: AuthView(
-        viewModel: vm,
-        onSubmit: submitted.add,
-        onContinueAsGuest: () => guestTaps++,
+        viewModel: vm ?? _RecordingViewModel(auth: auth, submitted: submitted),
+        onSignedIn: () => signedIn++,
       ),
     );
   }
@@ -141,12 +172,13 @@ void main() {
     expect(find.text('Welcome back'), findsOneWidget);
   });
 
-  testWidgets('continue as guest calls its callback', (tester) async {
+  testWidgets('continue as guest signs in as a guest', (tester) async {
     setSize(tester, phone);
     await tester.pumpWidget(app());
 
     await tapKey(tester, 'auth-guest');
-    expect(guestTaps, 1);
+    expect(auth.currentUser?.isGuest, isTrue);
+    expect(signedIn, 1);
   });
 
   testWidgets('typed text and the current form survive rotation', (
@@ -176,20 +208,22 @@ void main() {
     expect(find.text('QuizMaster'), findsOneWidget);
   });
 
-  testWidgets('busy state disables the buttons and error banner shows', (
+  testWidgets('buttons are disabled while signing in, then it moves on', (
     tester,
   ) async {
     setSize(tester, phone);
-    final vm = AuthViewModel();
+    final slow = _SlowAuth();
+    addTearDown(slow.dispose);
+    final vm = AuthViewModel(auth: slow);
     addTearDown(vm.dispose);
     await tester.pumpWidget(app(vm: vm));
 
-    vm
-      ..setBusy(true)
-      ..setError('Wrong email or password.');
+    await enter(tester, 'auth-email', 'player@example.com');
+    await enter(tester, 'auth-password', 'secret1');
+    await tester.ensureVisible(find.byKey(const Key('auth-submit')));
+    await tester.tap(find.byKey(const Key('auth-submit')));
     await tester.pump();
 
-    expect(find.text('Wrong email or password.'), findsOneWidget);
     final submit = tester.widget<FilledButton>(
       find.byKey(const Key('auth-submit')),
     );
@@ -197,7 +231,44 @@ void main() {
     final guest = find.byKey(const Key('auth-guest'));
     await tester.ensureVisible(guest);
     await tester.tap(guest, warnIfMissed: false);
-    expect(guestTaps, 0);
+    expect(slow.currentUser, isNull);
+    expect(signedIn, 0);
+
+    slow.pending.complete(const AuthUser(uid: 'u1', isGuest: false));
+    await tester.pumpAndSettle();
+    expect(signedIn, 1);
+  });
+
+  testWidgets('a failed login shows the error and clears it on switching', (
+    tester,
+  ) async {
+    setSize(tester, phone);
+    await tester.pumpWidget(app());
+
+    await enter(tester, 'auth-email', FakeAuthRepository.sampleEmail);
+    await enter(tester, 'auth-password', 'wrong-password');
+    await tapKey(tester, 'auth-submit');
+
+    expect(find.text('Wrong email or password.'), findsOneWidget);
+    expect(signedIn, 0);
+
+    await tapKey(tester, 'auth-switch-mode');
+    expect(find.text('Wrong email or password.'), findsNothing);
+  });
+
+  testWidgets('recovery confirms on the form and does not sign in', (
+    tester,
+  ) async {
+    setSize(tester, phone);
+    await tester.pumpWidget(app());
+
+    await tapKey(tester, 'auth-forgot-password');
+    await enter(tester, 'auth-email', 'player@example.com');
+    await tapKey(tester, 'auth-submit');
+
+    expect(find.text(AuthViewModel.resetSentMessage), findsOneWidget);
+    expect(auth.sentPasswordResets, ['player@example.com']);
+    expect(signedIn, 0);
   });
 
   for (final mode in <ThemeMode>[ThemeMode.light, ThemeMode.dark]) {
@@ -207,7 +278,7 @@ void main() {
           tester,
         ) async {
           setSize(tester, size);
-          final vm = AuthViewModel(initialMode: authMode);
+          final vm = AuthViewModel(auth: auth, initialMode: authMode);
           addTearDown(vm.dispose);
           await tester.pumpWidget(app(themeMode: mode, vm: vm));
           await tester.pumpAndSettle();

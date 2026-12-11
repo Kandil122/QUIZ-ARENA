@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Debug builds only: the local Firebase emulator (docs/FIREBASE_SETUP.md,
+     section 6) has no HTTPS. 10.0.2.2 is the computer running the Android
+     emulator. Every other host still needs HTTPS. -->
+<network-security-config>
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="false">10.0.2.2</domain>
+    </domain-config>
+</network-security-config>
