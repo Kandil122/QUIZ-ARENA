@@ -128,6 +128,8 @@ void main() {
 
     await tapKey(tester, 'auth-guest');
     expect(find.text('Choose a game mode'), findsOneWidget);
+    expect(find.text('Solo'), findsOneWidget);
+    expect(find.text('Challenge a friend'), findsNothing);
 
     unawaited(router.push(RouteNames.profilePath()));
     await tester.pumpAndSettle();

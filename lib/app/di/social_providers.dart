@@ -14,6 +14,7 @@ import '../../domain/repositories/challenge_repository.dart';
 import '../../domain/repositories/leaderboard_repository.dart';
 import '../../domain/repositories/profile_repository.dart';
 import '../../domain/repositories/shared_pack_remote.dart';
+import '../session/player_session.dart';
 import 'provider_bindings.dart';
 
 /// Owner: Member D. In-memory fakes for the social area.
@@ -21,6 +22,9 @@ List<SingleChildWidget> _socialFakes() => <SingleChildWidget>[
   Provider<AuthRepository>(
     create: (_) => FakeAuthRepository.withSampleAccount(),
     dispose: (_, auth) => (auth as FakeAuthRepository).dispose(),
+  ),
+  ChangeNotifierProvider<PlayerSession>(
+    create: (context) => PlayerSession(context.read<AuthRepository>()),
   ),
   Provider<LeaderboardRepository>(
     create: (_) => FakeLeaderboardRepository.withSampleData(),
@@ -48,6 +52,9 @@ List<SingleChildWidget> _socialReal() => <SingleChildWidget>[
   ),
   Provider<ProfileRepository>(
     create: (_) => ProfileRepositoryImpl(FirebaseFirestore.instance),
+  ),
+  ChangeNotifierProvider<PlayerSession>(
+    create: (context) => PlayerSession(context.read<AuthRepository>()),
   ),
 ];
 

@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:quiz_arena/app/di/provider_bindings.dart';
 import 'package:quiz_arena/app/di/social_providers.dart';
+import 'package:quiz_arena/app/session/player_session.dart';
 import 'package:quiz_arena/domain/repositories/auth_repository.dart';
 import 'package:quiz_arena/domain/repositories/challenge_repository.dart';
 import 'package:quiz_arena/domain/repositories/leaderboard_repository.dart';
@@ -52,8 +53,9 @@ void main() {
       useFakes: false,
       bindings: const ProviderBindings.empty(),
     );
-    expect(providers, hasLength(2));
+    expect(providers, hasLength(3));
     expect(providers[0], isA<Provider<AuthRepository>>());
     expect(providers[1], isA<Provider<ProfileRepository>>());
+    expect(providers[2], isA<ChangeNotifierProvider<PlayerSession>>());
   });
 }

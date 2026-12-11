@@ -12,6 +12,7 @@ import '../../features/settings/settings_tab.dart';
 import '../../features/settings/settings_view_model.dart';
 import '../../features/splash_auth/auth_view.dart';
 import '../../features/splash_auth/splash_view.dart';
+import '../session/player_session.dart';
 import 'route_names.dart';
 
 /// Owner: Member D. Splash, authentication, leaderboard and profile.
@@ -25,11 +26,28 @@ List<GoRoute> socialRoutes({
     builder: (context, state) => SplashView(
       // Signed-in players go straight home; everyone else picks how to
       // sign in.
-      onAnimationCompleted: () => context.go(
-        context.read<AuthRepository>().currentUser == null
-            ? RouteNames.auth
-            : RouteNames.home,
-      ),
+      onAnimationCompleted: () {
+        final session = context.read<PlayerSession>();
+        void leave() {
+          if (!context.mounted) return;
+          // The repository is read at navigation time. A test can place
+          // another AuthRepository above the session's copy.
+          final signedIn = context.read<AuthRepository>().currentUser != null;
+          context.go(signedIn ? RouteNames.home : RouteNames.auth);
+        }
+
+        if (session.isReady) {
+          leave();
+          return;
+        }
+        late final void Function() listener;
+        listener = () {
+          if (!session.isReady) return;
+          session.removeListener(listener);
+          leave();
+        };
+        session.addListener(listener);
+      },
     ),
   ),
   GoRoute(
