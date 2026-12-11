@@ -53,9 +53,10 @@ void main() {
       useFakes: false,
       bindings: const ProviderBindings.empty(),
     );
-    expect(providers, hasLength(3));
+    expect(providers, hasLength(4));
     expect(providers[0], isA<Provider<AuthRepository>>());
     expect(providers[1], isA<Provider<ProfileRepository>>());
-    expect(providers[2], isA<ChangeNotifierProvider<PlayerSession>>());
+    expect(providers[2], isA<Provider<LeaderboardRepository>>());
+    expect(providers[3], isA<ChangeNotifierProvider<PlayerSession>>());
   });
 }

@@ -99,6 +99,8 @@ firebase emulators:exec --only auth,firestore "flutter test integration_test/nic
 
 Exactly one reservation succeeds. The other is told the nickname is taken. Registration through the app creates `profiles/{uid}` in the same transaction as `nicknames/{nicknameLower}`.
 
+Leaderboard queries use the indexes in `docs/FIRESTORE.md`, section 4. Ordering `profiles` by `totalPoints` and `weekly/{weekId}/entries` by `bestPoints` uses Firestore's automatic single-field indexes. The two composite indexes for challenges are in `firebase/firestore.indexes.json`.
+
 ## Checklist for #49
 
 - [x] Project created, Project ID written above
