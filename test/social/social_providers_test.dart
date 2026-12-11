@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:quiz_arena/app/di/provider_bindings.dart';
 import 'package:quiz_arena/app/di/social_providers.dart';
+import 'package:quiz_arena/app/session/player_session.dart';
 import 'package:quiz_arena/domain/repositories/auth_repository.dart';
 import 'package:quiz_arena/domain/repositories/challenge_repository.dart';
 import 'package:quiz_arena/domain/repositories/leaderboard_repository.dart';
@@ -47,13 +48,16 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
-  test('real mode adds no fakes', () {
-    expect(
-      socialProviders(
-        useFakes: false,
-        bindings: const ProviderBindings.empty(),
-      ),
-      isEmpty,
+  test('real mode provides Firebase auth and profiles, and no fakes', () {
+    final providers = socialProviders(
+      useFakes: false,
+      bindings: const ProviderBindings.empty(),
     );
+    expect(providers, hasLength(5));
+    expect(providers[0], isA<Provider<AuthRepository>>());
+    expect(providers[1], isA<Provider<ProfileRepository>>());
+    expect(providers[2], isA<Provider<LeaderboardRepository>>());
+    expect(providers[3], isA<Provider<ChallengeRepository>>());
+    expect(providers[4], isA<ChangeNotifierProvider<PlayerSession>>());
   });
 }

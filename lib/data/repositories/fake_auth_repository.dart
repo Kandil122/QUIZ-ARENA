@@ -87,6 +87,15 @@ class FakeAuthRepository implements AuthRepository {
     _changes.add(null);
   }
 
+  @override
+  Future<void> deleteAccount() async {
+    final current = _current;
+    if (current == null) return;
+    _accounts.removeWhere((_, account) => account.uid == current.uid);
+    _current = null;
+    _changes.add(null);
+  }
+
   /// Closes the change stream. Call from tests' tearDown.
   Future<void> dispose() => _changes.close();
 

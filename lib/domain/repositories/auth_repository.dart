@@ -29,4 +29,8 @@ abstract interface class AuthRepository {
   Future<AuthUser> signInAsGuest();
 
   Future<void> signOut();
+
+  /// Deletes the signed-in account. Registration calls this when the
+  /// nickname cannot be reserved, so the email can be used again.
+  Future<void> deleteAccount();
 }

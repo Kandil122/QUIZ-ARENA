@@ -1,23 +1,32 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:provider/provider.dart';
 import 'package:provider/single_child_widget.dart';
 
+import '../../data/repositories/auth_repository_impl.dart';
+import '../../data/repositories/challenge_repository_impl.dart';
 import '../../data/repositories/fake_auth_repository.dart';
 import '../../data/repositories/fake_challenge_repository.dart';
 import '../../data/repositories/fake_leaderboard_repository.dart';
 import '../../data/repositories/fake_shared_pack_remote.dart';
+import '../../data/repositories/leaderboard_repository_impl.dart';
+import '../../data/repositories/profile_repository_impl.dart';
 import '../../domain/repositories/auth_repository.dart';
 import '../../domain/repositories/challenge_repository.dart';
 import '../../domain/repositories/leaderboard_repository.dart';
 import '../../domain/repositories/profile_repository.dart';
 import '../../domain/repositories/shared_pack_remote.dart';
+import '../session/player_session.dart';
 import 'provider_bindings.dart';
 
-/// Owner: Member D. In-memory fakes for the social area; the Firebase
-/// versions are added in D-07 to D-14 and switched on in A-13.
+/// Owner: Member D. In-memory fakes for the social area.
 List<SingleChildWidget> _socialFakes() => <SingleChildWidget>[
   Provider<AuthRepository>(
     create: (_) => FakeAuthRepository.withSampleAccount(),
     dispose: (_, auth) => (auth as FakeAuthRepository).dispose(),
+  ),
+  ChangeNotifierProvider<PlayerSession>(
+    create: (context) => PlayerSession(context.read<AuthRepository>()),
   ),
   Provider<LeaderboardRepository>(
     create: (_) => FakeLeaderboardRepository.withSampleData(),
@@ -37,10 +46,30 @@ List<SingleChildWidget> _socialFakes() => <SingleChildWidget>[
   Provider<SharedPackRemote>(create: (_) => FakeSharedPackRemote()),
 ];
 
+/// The Firebase versions, added one by one in D-07 to D-14 and switched on
+/// in A-13.
+List<SingleChildWidget> _socialReal() => <SingleChildWidget>[
+  Provider<AuthRepository>(
+    create: (_) => AuthRepositoryImpl(FirebaseAuth.instance),
+  ),
+  Provider<ProfileRepository>(
+    create: (_) => ProfileRepositoryImpl(FirebaseFirestore.instance),
+  ),
+  Provider<LeaderboardRepository>(
+    create: (_) => LeaderboardRepositoryImpl(FirebaseFirestore.instance),
+  ),
+  Provider<ChallengeRepository>(
+    create: (_) => ChallengeRepositoryImpl(FirebaseFirestore.instance),
+  ),
+  ChangeNotifierProvider<PlayerSession>(
+    create: (context) => PlayerSession(context.read<AuthRepository>()),
+  ),
+];
+
 List<SingleChildWidget> socialProviders({
   required bool useFakes,
   required ProviderBindings bindings,
 }) => <SingleChildWidget>[
-  if (useFakes) ..._socialFakes(),
+  ...useFakes ? _socialFakes() : _socialReal(),
   ...bindings.select(useFakes: useFakes),
 ];

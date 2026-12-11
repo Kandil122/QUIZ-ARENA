@@ -13,6 +13,7 @@ import '../../features/question/question_screen.dart';
 import '../../features/question/question_view_model.dart';
 import '../../features/results/results_screen.dart';
 import '../../features/results/results_view_model.dart';
+import '../session/player_session.dart';
 import 'core_routes.dart';
 import 'route_names.dart';
 
@@ -83,7 +84,10 @@ List<GoRoute> gameRoutes({
           viewModel.load();
           return viewModel;
         },
-        child: ResultsScreen(onToggleTheme: onToggleTheme),
+        child: ResultsScreen(
+          onToggleTheme: onToggleTheme,
+          showChallenges: !context.watch<PlayerSession>().isGuest,
+        ),
       );
     },
   ),

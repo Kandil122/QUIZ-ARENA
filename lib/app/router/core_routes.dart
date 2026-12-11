@@ -7,6 +7,7 @@ import '../../core/theme/theme_extensions.dart';
 import '../../features/home/home_screen.dart';
 import '../../features/settings/settings_tab.dart';
 import '../../features/settings/settings_view_model.dart';
+import '../session/player_session.dart';
 import 'route_names.dart';
 
 List<GoRoute> coreRoutes({
@@ -17,6 +18,7 @@ List<GoRoute> coreRoutes({
     path: RouteNames.home,
     name: 'home',
     builder: (context, state) => HomeScreen(
+      showChallenges: !context.watch<PlayerSession>().isGuest,
       onToggleTheme: onToggleTheme,
       onOpenSettings: () => context.push(RouteNames.settings),
       onSelectMode: (mode) =>

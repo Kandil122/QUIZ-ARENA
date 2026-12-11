@@ -79,6 +79,28 @@ flutterfire configure --project=quiz-arena-742ef --platforms=android
 
 This creates `lib/firebase_options.dart` and `android/app/google-services.json`. Both are safe to commit to our **private** repo: they identify the project, while access is controlled by Auth and the security rules.
 
+## 6. Testing sign-in on a device: D-07 (#55)
+
+`integration_test/auth_flow_test.dart` runs register, login, password reset, guest and sign-out through the real screens and the real Firebase SDK. Firebase Auth itself runs in the **local Firebase emulator**, so no test accounts reach the live project. Start an Android emulator, then run:
+
+```powershell
+firebase emulators:exec --only auth "flutter test integration_test/auth_flow_test.dart"
+```
+
+The Firebase emulator needs JDK 21 or newer. The app itself still uses the fake sign-in until A-13 (#13) switches the providers.
+
+## 7. Testing unique nicknames: D-08 (#56)
+
+`integration_test/nickname_race_test.dart` signs in two players at once and has both reserve the same nickname. Auth and Firestore run in the local emulators, so nothing is written to the live project. Start an Android emulator, then run:
+
+```powershell
+firebase emulators:exec --only auth,firestore "flutter test integration_test/nickname_race_test.dart"
+```
+
+Exactly one reservation succeeds. The other is told the nickname is taken. Registration through the app creates `profiles/{uid}` in the same transaction as `nicknames/{nicknameLower}`.
+
+Leaderboard queries use the indexes in `docs/FIRESTORE.md`, section 4. Ordering `profiles` by `totalPoints` and `weekly/{weekId}/entries` by `bestPoints` uses Firestore's automatic single-field indexes. The two composite indexes for challenges are in `firebase/firestore.indexes.json`.
+
 ## Checklist for #49
 
 - [x] Project created, Project ID written above

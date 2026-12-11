@@ -3,6 +3,7 @@ import 'dart:async';
 import '../../core/errors/app_exception.dart';
 import '../../domain/models/player_profile.dart';
 import '../../domain/repositories/profile_repository.dart';
+import '../../domain/streak_rules.dart';
 import 'fake_social_data.dart';
 import 'fake_social_stream.dart';
 
@@ -50,6 +51,10 @@ class FakeProfileRepository implements ProfileRepository {
       watchValue(_changes.stream, () => _profiles[uid]);
 
   @override
+  Stream<int> watchStreak(String uid) =>
+      watchProfile(uid).map((profile) => profile?.dailyStreak ?? 0);
+
+  @override
   Future<String?> findUidByNickname(String nickname) async =>
       _nicknames[_key(nickname)];
 
@@ -58,19 +63,19 @@ class FakeProfileRepository implements ProfileRepository {
     final profile = _profiles[uid];
     if (profile == null) return;
 
-    final today = _day(localDate);
-    if (profile.lastPlayedDate == today) return;
-
-    final yesterday = _day(localDate.subtract(const Duration(days: 1)));
-    final streak = profile.lastPlayedDate == yesterday
-        ? profile.dailyStreak + 1
-        : 1;
+    final next = nextStreak(
+      StreakState(
+        dailyStreak: profile.dailyStreak,
+        bestDailyStreak: profile.bestDailyStreak,
+        lastPlayedDate: profile.lastPlayedDate,
+      ),
+      localDate,
+    );
+    if (next.lastPlayedDate == profile.lastPlayedDate) return;
     _profiles[uid] = profile.copyWith(
-      dailyStreak: streak,
-      bestDailyStreak: streak > profile.bestDailyStreak
-          ? streak
-          : profile.bestDailyStreak,
-      lastPlayedDate: today,
+      dailyStreak: next.dailyStreak,
+      bestDailyStreak: next.bestDailyStreak,
+      lastPlayedDate: next.lastPlayedDate,
     );
     _changes.add(null);
   }
@@ -110,10 +115,4 @@ class FakeProfileRepository implements ProfileRepository {
   }
 
   String _key(String nickname) => nickname.trim().toLowerCase();
-
-  /// `yyyy-MM-dd` of the local calendar day.
-  static String _day(DateTime d) =>
-      '${d.year.toString().padLeft(4, '0')}-'
-      '${d.month.toString().padLeft(2, '0')}-'
-      '${d.day.toString().padLeft(2, '0')}';
 }

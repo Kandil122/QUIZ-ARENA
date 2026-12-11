@@ -17,9 +17,16 @@ import 'widgets/score_summary.dart';
 /// Results & Review: final score, the breakdown, every answer, and the
 /// buttons to play again, challenge a friend or go home.
 class ResultsScreen extends StatelessWidget {
-  const ResultsScreen({this.onToggleTheme, super.key});
+  const ResultsScreen({
+    this.onToggleTheme,
+    this.showChallenges = true,
+    super.key,
+  });
 
   final ValueChanged<Brightness>? onToggleTheme;
+
+  /// Guests do not get the challenge button (D-09).
+  final bool showChallenges;
 
   @override
   Widget build(BuildContext context) {
@@ -50,6 +57,7 @@ class ResultsScreen extends StatelessWidget {
             const SnackBar(content: Text('Challenges come later.')),
           ),
           onHome: () => context.go(RouteNames.home),
+          showChallenges: showChallenges,
         );
         final phone = sections.phone(context);
         return ResponsiveLayout(
@@ -66,12 +74,14 @@ class _Sections {
     required this.onPlayAgain,
     required this.onChallenge,
     required this.onHome,
+    required this.showChallenges,
   });
 
   final ResultsViewModel viewModel;
   final VoidCallback onPlayAgain;
   final VoidCallback onChallenge;
   final VoidCallback onHome;
+  final bool showChallenges;
 
   Widget _summary(BuildContext context) {
     final spacing = context.spacing;
@@ -99,6 +109,7 @@ class _Sections {
       onPlayAgain: onPlayAgain,
       onChallenge: onChallenge,
       onHome: onHome,
+      showChallenge: showChallenges,
     );
   }
 

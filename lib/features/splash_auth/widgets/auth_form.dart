@@ -106,7 +106,11 @@ class _AuthFormState extends State<AuthForm> {
                 ),
                 SizedBox(height: spacing.lg),
                 if (_vm.errorMessage != null) ...<Widget>[
-                  _ErrorBanner(message: _vm.errorMessage!),
+                  _MessageBanner.error(_vm.errorMessage!),
+                  SizedBox(height: spacing.md),
+                ],
+                if (_vm.noticeMessage != null) ...<Widget>[
+                  _MessageBanner.notice(_vm.noticeMessage!),
                   SizedBox(height: spacing.md),
                 ],
                 ..._fields(mode, spacing),
@@ -365,21 +369,32 @@ class _OrDivider extends StatelessWidget {
   }
 }
 
-class _ErrorBanner extends StatelessWidget {
-  const _ErrorBanner({required this.message});
+/// An error or a confirmation above the fields, read out by screen readers.
+class _MessageBanner extends StatelessWidget {
+  const _MessageBanner.error(this.message) : isError = true;
+
+  const _MessageBanner.notice(this.message) : isError = false;
 
   final String message;
+  final bool isError;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final spacing = theme.extension<AppSpacing>()!;
     final radii = theme.extension<AppRadii>()!;
+    final colors = theme.colorScheme;
+    final background = isError
+        ? colors.errorContainer
+        : colors.secondaryContainer;
+    final foreground = isError
+        ? colors.onErrorContainer
+        : colors.onSecondaryContainer;
     return Semantics(
       liveRegion: true,
       child: DecoratedBox(
         decoration: BoxDecoration(
-          color: theme.colorScheme.errorContainer,
+          color: background,
           borderRadius: BorderRadius.circular(radii.md),
         ),
         child: Padding(
@@ -387,15 +402,15 @@ class _ErrorBanner extends StatelessWidget {
           child: Row(
             children: <Widget>[
               Icon(
-                Icons.error_outline,
-                color: theme.colorScheme.onErrorContainer,
+                isError ? Icons.error_outline : Icons.mark_email_read_outlined,
+                color: foreground,
               ),
               SizedBox(width: spacing.sm),
               Expanded(
                 child: Text(
                   message,
                   style: theme.textTheme.bodyMedium?.copyWith(
-                    color: theme.colorScheme.onErrorContainer,
+                    color: foreground,
                   ),
                 ),
               ),

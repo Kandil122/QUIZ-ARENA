@@ -24,6 +24,9 @@ abstract interface class ProfileRepository {
   /// streak updates).
   Stream<PlayerProfile?> watchProfile(String uid);
 
+  /// The daily streak for Home. Guests have no profile, so this stays 0.
+  Stream<int> watchStreak(String uid);
+
   /// The uid that owns [nickname], or null. Used to challenge a friend.
   Future<String?> findUidByNickname(String nickname);
 

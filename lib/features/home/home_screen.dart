@@ -9,6 +9,7 @@ const int _fakeStreakDays = 4;
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({
+    required this.showChallenges,
     required this.onToggleTheme,
     required this.onOpenSettings,
     required this.onSelectMode,
@@ -19,6 +20,9 @@ class HomeScreen extends StatelessWidget {
     required this.onOpenProfile,
     super.key,
   });
+
+  /// Guests do not get "Challenge a friend" (D-09).
+  final bool showChallenges;
 
   final ValueChanged<Brightness> onToggleTheme;
   final VoidCallback onOpenSettings;
@@ -119,12 +123,13 @@ class HomeScreen extends StatelessWidget {
                   physics: const NeverScrollableScrollPhysics(),
                   children: <Widget>[
                     for (final option in _gameModes)
-                      _GameModeCard(
-                        option: option,
-                        radii: radii,
-                        spacing: spacing,
-                        onTap: () => onSelectMode(option.mode),
-                      ),
+                      if (showChallenges || option.mode != GameMode.challenge)
+                        _GameModeCard(
+                          option: option,
+                          radii: radii,
+                          spacing: spacing,
+                          onTap: () => onSelectMode(option.mode),
+                        ),
                   ],
                 ),
                 SizedBox(height: spacing.lg),
