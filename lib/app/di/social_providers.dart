@@ -1,3 +1,4 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:provider/provider.dart';
 import 'package:provider/single_child_widget.dart';
@@ -7,6 +8,7 @@ import '../../data/repositories/fake_auth_repository.dart';
 import '../../data/repositories/fake_challenge_repository.dart';
 import '../../data/repositories/fake_leaderboard_repository.dart';
 import '../../data/repositories/fake_shared_pack_remote.dart';
+import '../../data/repositories/profile_repository_impl.dart';
 import '../../domain/repositories/auth_repository.dart';
 import '../../domain/repositories/challenge_repository.dart';
 import '../../domain/repositories/leaderboard_repository.dart';
@@ -43,6 +45,9 @@ List<SingleChildWidget> _socialFakes() => <SingleChildWidget>[
 List<SingleChildWidget> _socialReal() => <SingleChildWidget>[
   Provider<AuthRepository>(
     create: (_) => AuthRepositoryImpl(FirebaseAuth.instance),
+  ),
+  Provider<ProfileRepository>(
+    create: (_) => ProfileRepositoryImpl(FirebaseFirestore.instance),
   ),
 ];
 

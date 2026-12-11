@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import '../../core/responsive/breakpoints.dart';
 import '../../core/theme/theme_extensions.dart';
 import '../../domain/repositories/auth_repository.dart';
+import '../../domain/repositories/profile_repository.dart';
 import 'auth_view_model.dart';
 import 'widgets/app_logo.dart';
 import 'widgets/auth_form.dart';
@@ -34,7 +35,11 @@ class AuthView extends StatefulWidget {
 
 class _AuthViewState extends State<AuthView> {
   late final AuthViewModel _viewModel =
-      widget.viewModel ?? AuthViewModel(auth: context.read<AuthRepository>());
+      widget.viewModel ??
+      AuthViewModel(
+        auth: context.read<AuthRepository>(),
+        profiles: context.read<ProfileRepository>(),
+      );
   final AuthControllers _controllers = AuthControllers();
 
   /// Keeps the same form state (field errors, password visibility) when

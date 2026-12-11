@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:quiz_arena/core/theme/app_theme.dart';
 import 'package:quiz_arena/data/repositories/fake_auth_repository.dart';
+import 'package:quiz_arena/data/repositories/fake_profile_repository.dart';
 import 'package:quiz_arena/domain/models/auth_user.dart';
 import 'package:quiz_arena/features/splash_auth/auth_view.dart';
 import 'package:quiz_arena/features/splash_auth/auth_view_model.dart';
@@ -21,7 +22,11 @@ class _SlowAuth extends FakeAuthRepository {
 
 /// Records what the form submits before passing it on.
 class _RecordingViewModel extends AuthViewModel {
-  _RecordingViewModel({required super.auth, required this.submitted});
+  _RecordingViewModel({
+    required super.auth,
+    required super.profiles,
+    required this.submitted,
+  });
 
   final List<AuthFormData> submitted;
 
@@ -40,14 +45,19 @@ void main() {
   final submitted = <AuthFormData>[];
   var signedIn = 0;
   late FakeAuthRepository auth;
+  late FakeProfileRepository profiles;
 
   setUp(() {
     submitted.clear();
     signedIn = 0;
     auth = FakeAuthRepository.withSampleAccount();
+    profiles = FakeProfileRepository();
   });
 
-  tearDown(() => auth.dispose());
+  tearDown(() async {
+    await auth.dispose();
+    await profiles.dispose();
+  });
 
   Widget app({ThemeMode themeMode = ThemeMode.light, AuthViewModel? vm}) {
     return MaterialApp(
@@ -55,7 +65,13 @@ void main() {
       darkTheme: AppTheme.dark(),
       themeMode: themeMode,
       home: AuthView(
-        viewModel: vm ?? _RecordingViewModel(auth: auth, submitted: submitted),
+        viewModel:
+            vm ??
+            _RecordingViewModel(
+              auth: auth,
+              profiles: profiles,
+              submitted: submitted,
+            ),
         onSignedIn: () => signedIn++,
       ),
     );
@@ -214,7 +230,7 @@ void main() {
     setSize(tester, phone);
     final slow = _SlowAuth();
     addTearDown(slow.dispose);
-    final vm = AuthViewModel(auth: slow);
+    final vm = AuthViewModel(auth: slow, profiles: profiles);
     addTearDown(vm.dispose);
     await tester.pumpWidget(app(vm: vm));
 
@@ -278,7 +294,11 @@ void main() {
           tester,
         ) async {
           setSize(tester, size);
-          final vm = AuthViewModel(auth: auth, initialMode: authMode);
+          final vm = AuthViewModel(
+            auth: auth,
+            profiles: profiles,
+            initialMode: authMode,
+          );
           addTearDown(vm.dispose);
           await tester.pumpWidget(app(themeMode: mode, vm: vm));
           await tester.pumpAndSettle();

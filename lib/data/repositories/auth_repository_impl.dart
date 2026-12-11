@@ -59,6 +59,15 @@ class AuthRepositoryImpl implements AuthRepository {
   @override
   Future<void> signOut() => _guard(_auth.signOut);
 
+  @override
+  Future<void> deleteAccount() => _guard(() async {
+    final user = _auth.currentUser;
+    if (user == null) return;
+    await user.delete();
+    // The real SDK signs out as part of delete. The test double does not.
+    if (_auth.currentUser != null) await _auth.signOut();
+  });
+
   Future<AuthUser> _signIn(Future<UserCredential> Function() action) =>
       _guard(() async => _toAuthUser((await action()).user)!);
 

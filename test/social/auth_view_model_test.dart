@@ -1,6 +1,7 @@
 import 'package:firebase_auth_mocks/firebase_auth_mocks.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:quiz_arena/data/repositories/auth_repository_impl.dart';
+import 'package:quiz_arena/data/repositories/fake_profile_repository.dart';
 import 'package:quiz_arena/features/splash_auth/auth_view_model.dart';
 
 import '../support/failing_firebase_auth.dart';
@@ -24,6 +25,7 @@ void main() {
 
   late FailingFirebaseAuth firebase;
   late AuthRepositoryImpl repository;
+  late FakeProfileRepository profiles;
   late AuthViewModel vm;
 
   setUp(() {
@@ -32,8 +34,11 @@ void main() {
       mockUser: MockUser(uid: 'u1', email: email),
     );
     repository = AuthRepositoryImpl(firebase);
-    vm = AuthViewModel(auth: repository);
+    profiles = FakeProfileRepository();
+    vm = AuthViewModel(auth: repository, profiles: profiles);
   });
+
+  tearDown(() => profiles.dispose());
 
   test('login signs the player in', () async {
     expect(await vm.submit(login), isTrue);
@@ -43,17 +48,51 @@ void main() {
     expect(vm.busy, isFalse);
   });
 
-  test('register creates the account and signs in', () async {
+  test('register creates the account, the profile and signs in', () async {
     expect(await vm.submit(register), isTrue);
 
     expect(repository.currentUser?.email, email);
     expect(repository.currentUser?.isGuest, isFalse);
+    expect(
+      (await profiles.getProfile(repository.currentUser!.uid))?.nickname,
+      'QuizMaster',
+    );
+  });
+
+  test(
+    'a taken nickname is explained and the new account is removed',
+    () async {
+      await profiles.createProfile(uid: 'someone', nickname: 'QuizMaster');
+
+      expect(await vm.submit(register), isFalse);
+
+      expect(vm.errorMessage, 'The nickname "QuizMaster" is already taken.');
+      expect(repository.currentUser, isNull);
+      expect(profiles.all.map((profile) => profile.uid), ['someone']);
+    },
+  );
+
+  test('a nickname that is too short never creates an account', () async {
+    expect(
+      await vm.submit(
+        const AuthFormData(
+          mode: AuthMode.register,
+          email: email,
+          password: 'secret1',
+          nickname: 'ab',
+        ),
+      ),
+      isFalse,
+    );
+
+    expect(vm.errorMessage, contains('3 to 15'));
+    expect(repository.currentUser, isNull);
   });
 
   test('guest signs in anonymously', () async {
     // Without a preset email account, which the mock would sign in instead.
     repository = AuthRepositoryImpl(FailingFirebaseAuth(null));
-    vm = AuthViewModel(auth: repository);
+    vm = AuthViewModel(auth: repository, profiles: profiles);
 
     expect(await vm.continueAsGuest(), isTrue);
 
