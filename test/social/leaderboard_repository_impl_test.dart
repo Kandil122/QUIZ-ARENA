@@ -69,4 +69,24 @@ void main() {
     await globalSub.cancel();
     await weeklySub.cancel();
   });
+
+  test('a lower weekly score does not replace a higher one', () async {
+    await repository.submitScore(score(id: 'high', points: 100));
+    await repository.submitScore(score(id: 'low', points: 40));
+
+    final week = await firestore
+        .doc(FirestorePaths.weeklyEntry('2026-W50', 'u1'))
+        .get();
+    expect(week.data()?['bestPoints'], 100);
+    expect(week.data()?['bestScoreId'], 'high');
+
+    final profile = await firestore.doc(FirestorePaths.profile('u1')).get();
+    expect(profile.data()?['totalPoints'], 140);
+
+    await repository.submitScore(score(id: 'higher', points: 120));
+    final improved = await firestore
+        .doc(FirestorePaths.weeklyEntry('2026-W50', 'u1'))
+        .get();
+    expect(improved.data()?['bestPoints'], 120);
+  });
 }

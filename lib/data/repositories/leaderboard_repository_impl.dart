@@ -52,6 +52,9 @@ class LeaderboardRepositoryImpl implements LeaderboardRepository {
       if (!profile.exists) {
         throw const NoResults('This player has no profile.');
       }
+      final week = await tx.get(weekRef);
+      final previous = week.data()?['bestPoints'];
+      final bestPoints = previous is num ? previous.toInt() : null;
 
       tx
         ..set(scoreRef, <String, Object?>{
@@ -75,14 +78,18 @@ class LeaderboardRepositoryImpl implements LeaderboardRepository {
           'totalCorrect': FieldValue.increment(score.correct),
           'totalAnswered': FieldValue.increment(score.total),
           'lastScoreAt': FieldValue.serverTimestamp(),
-        })
-        ..set(weekRef, <String, Object?>{
+        });
+      // A later, lower game still counts on the global board, but the
+      // weekly row keeps the higher score (D-11).
+      if (bestPoints == null || score.points > bestPoints) {
+        tx.set(weekRef, <String, Object?>{
           'uid': score.uid,
           'nickname': score.nickname,
           'bestPoints': score.points,
           'bestScoreId': score.scoreId,
           'updatedAt': FieldValue.serverTimestamp(),
         });
+      }
     });
   });
 

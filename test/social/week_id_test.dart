@@ -20,6 +20,12 @@ void main() {
     expect(isoWeek(DateTime(2023, 1, 1)), (year: 2022, week: 52));
   });
 
+  test('the year boundary keeps its ISO week through midnight', () {
+    expect(isoWeekId(DateTime(2020, 12, 31, 23, 59)), '2020-W53');
+    expect(isoWeekId(DateTime(2021, 1, 1)), '2020-W53');
+    expect(isoWeekId(DateTime(2021, 1, 4)), '2021-W01');
+  });
+
   test('late December can belong to the next year', () {
     expect(isoWeekId(DateTime(2024, 12, 30)), '2025-W01');
     expect(isoWeekId(DateTime(2025, 12, 29)), '2026-W01');
