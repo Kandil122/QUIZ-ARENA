@@ -47,11 +47,13 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
-  test('real mode provides the Firebase auth repository and no fakes', () {
+  test('real mode provides Firebase auth and profiles, and no fakes', () {
     final providers = socialProviders(
       useFakes: false,
       bindings: const ProviderBindings.empty(),
     );
-    expect(providers.single, isA<Provider<AuthRepository>>());
+    expect(providers, hasLength(2));
+    expect(providers[0], isA<Provider<AuthRepository>>());
+    expect(providers[1], isA<Provider<ProfileRepository>>());
   });
 }

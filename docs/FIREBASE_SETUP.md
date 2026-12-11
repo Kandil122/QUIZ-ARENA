@@ -89,6 +89,16 @@ firebase emulators:exec --only auth "flutter test integration_test/auth_flow_tes
 
 The Firebase emulator needs JDK 21 or newer. The app itself still uses the fake sign-in until A-13 (#13) switches the providers.
 
+## 7. Testing unique nicknames: D-08 (#56)
+
+`integration_test/nickname_race_test.dart` signs in two players at once and has both reserve the same nickname. Auth and Firestore run in the local emulators, so nothing is written to the live project. Start an Android emulator, then run:
+
+```powershell
+firebase emulators:exec --only auth,firestore "flutter test integration_test/nickname_race_test.dart"
+```
+
+Exactly one reservation succeeds. The other is told the nickname is taken. Registration through the app creates `profiles/{uid}` in the same transaction as `nicknames/{nicknameLower}`.
+
 ## Checklist for #49
 
 - [x] Project created, Project ID written above
