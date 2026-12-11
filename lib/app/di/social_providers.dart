@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import 'package:provider/single_child_widget.dart';
 
 import '../../data/repositories/auth_repository_impl.dart';
+import '../../data/repositories/challenge_repository_impl.dart';
 import '../../data/repositories/fake_auth_repository.dart';
 import '../../data/repositories/fake_challenge_repository.dart';
 import '../../data/repositories/fake_leaderboard_repository.dart';
@@ -56,6 +57,9 @@ List<SingleChildWidget> _socialReal() => <SingleChildWidget>[
   ),
   Provider<LeaderboardRepository>(
     create: (_) => LeaderboardRepositoryImpl(FirebaseFirestore.instance),
+  ),
+  Provider<ChallengeRepository>(
+    create: (_) => ChallengeRepositoryImpl(FirebaseFirestore.instance),
   ),
   ChangeNotifierProvider<PlayerSession>(
     create: (context) => PlayerSession(context.read<AuthRepository>()),
