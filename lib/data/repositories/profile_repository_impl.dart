@@ -4,6 +4,7 @@ import '../../core/errors/app_exception.dart';
 import '../../core/validation/profile_validators.dart';
 import '../../domain/models/player_profile.dart';
 import '../../domain/repositories/profile_repository.dart';
+import '../../domain/streak_rules.dart';
 import '../remote/firebase/firestore_paths.dart';
 
 /// [ProfileRepository] on Firestore. Owner: Member D.
@@ -79,6 +80,10 @@ class ProfileRepositoryImpl implements ProfileRepository {
       .map((snap) => snap.exists ? _profileFrom(snap) : null);
 
   @override
+  Stream<int> watchStreak(String uid) =>
+      watchProfile(uid).map((profile) => profile?.dailyStreak ?? 0);
+
+  @override
   Future<String?> findUidByNickname(String nickname) => _guard(() async {
     final snap = await _firestore.doc(FirestorePaths.nickname(nickname)).get();
     return snap.data()?['uid'] as String?;
@@ -87,25 +92,25 @@ class ProfileRepositoryImpl implements ProfileRepository {
   @override
   Future<void> recordPlayedToday(String uid, DateTime localDate) =>
       _guard(() async {
-        final today = _day(localDate);
         final ref = _firestore.doc(FirestorePaths.profile(uid));
         await _firestore.runTransaction((tx) async {
           final snap = await tx.get(ref);
           if (!snap.exists) return;
 
           final profile = _profileFrom(snap);
-          if (profile.lastPlayedDate == today) return;
-
-          final yesterday = _day(localDate.subtract(const Duration(days: 1)));
-          final streak = profile.lastPlayedDate == yesterday
-              ? profile.dailyStreak + 1
-              : 1;
+          final next = nextStreak(
+            StreakState(
+              dailyStreak: profile.dailyStreak,
+              bestDailyStreak: profile.bestDailyStreak,
+              lastPlayedDate: profile.lastPlayedDate,
+            ),
+            localDate,
+          );
+          if (next.lastPlayedDate == profile.lastPlayedDate) return;
           tx.update(ref, <String, Object?>{
-            'dailyStreak': streak,
-            'bestDailyStreak': streak > profile.bestDailyStreak
-                ? streak
-                : profile.bestDailyStreak,
-            'lastPlayedDate': today,
+            'dailyStreak': next.dailyStreak,
+            'bestDailyStreak': next.bestDailyStreak,
+            'lastPlayedDate': next.lastPlayedDate,
           });
         });
       });
@@ -128,12 +133,6 @@ class ProfileRepositoryImpl implements ProfileRepository {
   }
 
   static int _int(Object? value) => value is num ? value.toInt() : 0;
-
-  /// `yyyy-MM-dd` of the local calendar day.
-  static String _day(DateTime date) =>
-      '${date.year.toString().padLeft(4, '0')}-'
-      '${date.month.toString().padLeft(2, '0')}-'
-      '${date.day.toString().padLeft(2, '0')}';
 
   static Future<T> _guard<T>(Future<T> Function() action) async {
     try {
