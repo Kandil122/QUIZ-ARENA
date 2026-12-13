@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../game_shared/game_theme.dart';
-import '../question_view_model.dart';
+import '../game_view_model.dart';
 import 'answer_option_tile.dart';
 
 const List<String> _letters = <String>['A', 'B', 'C', 'D'];
@@ -11,7 +11,7 @@ class AnswerOptions extends StatelessWidget {
   const AnswerOptions({required this.viewModel, this.columns = 1, super.key})
     : assert(columns == 1 || columns == 2);
 
-  final QuestionViewModel viewModel;
+  final GameViewModel viewModel;
   final int columns;
 
   Widget _tile(int i) {

@@ -89,7 +89,7 @@ class _Sections {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        ScoreSummary(summary: selected, winner: viewModel.winner?.nickname),
+        ScoreSummary(summary: selected, headline: viewModel.headline),
         SizedBox(height: spacing.sm),
         BreakdownRow(summary: selected),
         if (viewModel.isPassAndPlay) ...<Widget>[

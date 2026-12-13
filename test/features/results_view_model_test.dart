@@ -2,12 +2,15 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:quiz_arena/core/errors/app_exception.dart';
 import 'package:quiz_arena/data/repositories/fake_local_data.dart';
 import 'package:quiz_arena/data/repositories/fake_match_repository.dart';
+import 'package:quiz_arena/domain/models/game_mode.dart';
 import 'package:quiz_arena/domain/models/match.dart';
 import 'package:quiz_arena/domain/models/match_answer.dart';
 import 'package:quiz_arena/domain/models/pending_score.dart';
 import 'package:quiz_arena/domain/models/player.dart';
 import 'package:quiz_arena/domain/repositories/match_repository.dart';
 import 'package:quiz_arena/features/results/results_view_model.dart';
+
+import '../support/static_trivia_repository.dart';
 
 class _FailingMatchRepository implements MatchRepository {
   @override
@@ -188,6 +191,81 @@ void main() {
       await viewModel.load();
 
       expect(viewModel.selected.playerId, fakeFriendPlayer.id);
+      viewModel.dispose();
+    });
+  });
+
+  group('a tie', () {
+    Future<ResultsViewModel> loadTie({required int secondPoints}) async {
+      final repository = FakeMatchRepository(seedHistory: false);
+      final now = DateTime(2026);
+      final match = Match(
+        id: 'tie',
+        playerId: 'a',
+        mode: GameMode.passAndPlay,
+        totalQuestions: 1,
+        points: 10,
+        correctCount: 1,
+        startedAt: now,
+        finishedAt: now,
+      );
+      final players = <Player>[
+        Player(id: 'a', nickname: 'Sara', isGuest: false, createdAt: now),
+        Player(id: 'b', nickname: 'Omar', isGuest: true, createdAt: now),
+      ];
+      final answers = <MatchAnswer>[
+        MatchAnswer.fromQuestion(
+          matchId: 'tie',
+          playerId: 'a',
+          questionIndex: 0,
+          question: testQuestions.first,
+          chosenIndex: 1,
+          timeTakenMs: 1000,
+          points: 10,
+        ),
+        MatchAnswer.fromQuestion(
+          matchId: 'tie',
+          playerId: 'b',
+          questionIndex: 0,
+          question: testQuestions.first,
+          chosenIndex: 1,
+          timeTakenMs: 1000,
+          points: secondPoints,
+        ),
+      ];
+      await repository.saveMatch(match, answers, players: players);
+      final viewModel = ResultsViewModel(
+        repository: repository,
+        matchId: 'tie',
+      );
+      await viewModel.load();
+      return viewModel;
+    }
+
+    test('players with the same points share the win', () async {
+      final viewModel = await loadTie(secondPoints: 10);
+
+      expect(viewModel.winners, hasLength(2));
+      expect(viewModel.winner, isNull);
+      expect(viewModel.headline, startsWith("It's a tie"));
+      expect(viewModel.headline, contains('Sara'));
+      expect(viewModel.headline, contains('Omar'));
+      viewModel.dispose();
+    });
+
+    test('a higher score wins alone', () async {
+      final viewModel = await loadTie(secondPoints: 5);
+
+      expect(viewModel.winners.map((p) => p.nickname), <String>['Sara']);
+      expect(viewModel.headline, 'Sara wins!');
+      viewModel.dispose();
+    });
+
+    test('a solo game has no headline', () async {
+      final viewModel = await _load('fake-match-1');
+
+      expect(viewModel.headline, isNull);
+      expect(viewModel.winners, isEmpty);
       viewModel.dispose();
     });
   });

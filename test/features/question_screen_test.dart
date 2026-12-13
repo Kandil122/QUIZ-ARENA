@@ -2,10 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:quiz_arena/core/theme/app_theme.dart';
+import 'package:quiz_arena/data/repositories/fake_match_repository.dart';
+import 'package:quiz_arena/data/repositories/fake_pack_repository.dart';
+import 'package:quiz_arena/data/repositories/fake_profile_repository.dart';
 import 'package:quiz_arena/domain/models/game_config.dart';
 import 'package:quiz_arena/domain/models/game_mode.dart';
+import 'package:quiz_arena/features/question/game_view_model.dart';
 import 'package:quiz_arena/features/question/question_screen.dart';
-import 'package:quiz_arena/features/question/question_view_model.dart';
 
 import '../support/static_trivia_repository.dart';
 
@@ -18,8 +21,21 @@ const GameConfig _config = GameConfig(
   playerNames: <String>['Player 1'],
 );
 
-QuestionViewModel _buildViewModel() =>
-    QuestionViewModel(repository: StaticTriviaRepository(), config: _config);
+GameViewModel _buildViewModel({GameConfig config = _config}) => GameViewModel(
+  trivia: StaticTriviaRepository(),
+  matches: FakeMatchRepository(seedHistory: false),
+  packs: FakePackRepository(),
+  profiles: FakeProfileRepository(),
+  config: config,
+  ownerId: 'owner-1',
+  canCompete: false,
+);
+
+const GameConfig _friends = GameConfig(
+  mode: GameMode.passAndPlay,
+  amount: 3,
+  playerNames: <String>['Sara', 'Omar'],
+);
 
 void _setSize(WidgetTester tester, Size size) {
   tester.view.physicalSize = size;
@@ -29,13 +45,13 @@ void _setSize(WidgetTester tester, Size size) {
 
 Future<void> _pumpQuestion(
   WidgetTester tester, {
-  required QuestionViewModel viewModel,
+  required GameViewModel viewModel,
   ThemeData? theme,
 }) async {
   await tester.pumpWidget(
     MaterialApp(
       theme: theme ?? AppTheme.light(),
-      home: ChangeNotifierProvider<QuestionViewModel>(
+      home: ChangeNotifierProvider<GameViewModel>(
         create: (_) {
           viewModel.load();
           return viewModel;
@@ -68,7 +84,7 @@ void main() {
     expect(find.byIcon(Icons.mic), findsOneWidget);
     expect(find.text('Score 0'), findsOneWidget);
     expect(find.text('Streak 0'), findsOneWidget);
-    expect(find.text('14 s'), findsOneWidget);
+    expect(find.text('20 s'), findsOneWidget);
   });
 
   testWidgets('answers stack in one column on a phone', (tester) async {
@@ -94,7 +110,7 @@ void main() {
     await tester.tap(find.text('Mars'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Score 10'), findsOneWidget);
+    expect(find.text('Score 15'), findsOneWidget);
     expect(find.text('Streak 1'), findsOneWidget);
     expect(find.byIcon(Icons.check_circle), findsOneWidget);
     expect(find.text('Next question'), findsOneWidget);
@@ -148,7 +164,7 @@ void main() {
 
     expect(find.text('Question 2 of 3'), findsOneWidget);
     expect(find.text('How many continents are there?'), findsOneWidget);
-    expect(find.text('Score 10'), findsOneWidget);
+    expect(find.text('Score 15'), findsOneWidget);
   });
 
   testWidgets('shows a loading indicator and then the question', (
@@ -160,7 +176,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         theme: AppTheme.light(),
-        home: ChangeNotifierProvider<QuestionViewModel>.value(
+        home: ChangeNotifierProvider<GameViewModel>.value(
           value: viewModel,
           child: const QuestionScreen(),
         ),
@@ -174,6 +190,11 @@ void main() {
 
     expect(find.byType(CircularProgressIndicator), findsNothing);
     expect(find.text('Question 1 of 3'), findsOneWidget);
+
+    // Nobody else owns this view-model, so the test closes it (this also
+    // stops its timer).
+    await tester.pumpWidget(const SizedBox());
+    viewModel.dispose();
   });
 
   testWidgets('wide layout shows the answers as a 2x2 grid', (tester) async {
@@ -222,7 +243,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Which planet is the Red Planet?'), findsOneWidget);
-    expect(find.text('Score 10'), findsOneWidget);
+    expect(find.text('Score 15'), findsOneWidget);
     expect(find.byIcon(Icons.check_circle), findsOneWidget);
     expect(find.text('Next question'), findsOneWidget);
 
@@ -230,7 +251,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(viewModel.answered, isTrue);
-    expect(find.text('Score 10'), findsOneWidget);
+    expect(find.text('Score 15'), findsOneWidget);
   });
 
   testWidgets('50/50 stays used after a rotation', (tester) async {
@@ -249,5 +270,39 @@ void main() {
     ];
     expect(removed, hasLength(2));
     expect(viewModel.canUseFiftyFifty, isFalse);
+  });
+
+  testWidgets('pass-and-play asks to pass the phone before each turn', (
+    tester,
+  ) async {
+    _setSize(tester, _phone);
+    await _pumpQuestion(tester, viewModel: _buildViewModel(config: _friends));
+
+    expect(find.text('Pass the phone to Sara'), findsOneWidget);
+    expect(find.text('Which planet is the Red Planet?'), findsNothing);
+
+    await tester.tap(find.byKey(const ValueKey<String>('hand-off-ready')));
+    await tester.pumpAndSettle();
+
+    expect(find.text("Sara's turn"), findsOneWidget);
+    expect(find.text('Which planet is the Red Planet?'), findsOneWidget);
+
+    await tester.tap(find.text('Mars'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Next question'));
+    await tester.pumpAndSettle();
+
+    // The next player does not see the answer of the first one.
+    expect(find.text('Pass the phone to Omar'), findsOneWidget);
+    expect(find.byIcon(Icons.check_circle), findsNothing);
+    expect(find.text('Which planet is the Red Planet?'), findsNothing);
+  });
+
+  testWidgets('a solo game has no hand-off and no player name', (tester) async {
+    _setSize(tester, _phone);
+    await _pumpQuestion(tester, viewModel: _buildViewModel());
+
+    expect(find.textContaining('Pass the phone'), findsNothing);
+    expect(find.byKey(const ValueKey<String>('current-player')), findsNothing);
   });
 }

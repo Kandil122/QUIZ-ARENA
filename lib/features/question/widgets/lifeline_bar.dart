@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../game_shared/game_theme.dart';
-import '../question_view_model.dart';
+import '../game_view_model.dart';
 
 /// 50/50 and skip, with the speaker and microphone buttons.
 class LifelineBar extends StatelessWidget {
@@ -12,7 +12,7 @@ class LifelineBar extends StatelessWidget {
     super.key,
   });
 
-  final QuestionViewModel viewModel;
+  final GameViewModel viewModel;
   final VoidCallback onSpeak;
   final VoidCallback onListen;
 

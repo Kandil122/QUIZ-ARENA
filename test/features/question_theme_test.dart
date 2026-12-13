@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:quiz_arena/core/theme/app_theme.dart';
 import 'package:quiz_arena/core/theme/theme_extensions.dart';
-import 'package:quiz_arena/features/question/question_view_model.dart';
+import 'package:quiz_arena/features/question/game_view_model.dart';
 import 'package:quiz_arena/features/question/widgets/answer_option_tile.dart';
 import 'package:quiz_arena/features/question/widgets/question_status_bar.dart';
 

@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 
 import '../../game_shared/game_theme.dart';
-import '../question_view_model.dart';
+import '../game_view_model.dart';
 
 /// Score and streak pills with the countdown below them.
 class QuestionStatusBar extends StatelessWidget {
   const QuestionStatusBar({required this.viewModel, super.key});
 
-  final QuestionViewModel viewModel;
+  final GameViewModel viewModel;
 
   @override
   Widget build(BuildContext context) {
@@ -15,6 +15,14 @@ class QuestionStatusBar extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
+        if (viewModel.isPassAndPlay) ...<Widget>[
+          Text(
+            "${viewModel.playerName}'s turn",
+            key: const ValueKey<String>('current-player'),
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+          SizedBox(height: spacing.sm),
+        ],
         Row(
           children: <Widget>[
             InfoPill(icon: Icons.star, text: 'Score ${viewModel.score}'),
@@ -67,7 +75,7 @@ class CountdownBar extends StatelessWidget {
     final theme = Theme.of(context);
     final spacing = context.spacing;
     final quiz = context.quizColors;
-    final warning = secondsLeft <= QuestionViewModel.warningSeconds;
+    final warning = secondsLeft <= GameViewModel.warningSeconds;
     final color = warning ? quiz.timerWarning : theme.colorScheme.primary;
     final track = warning
         ? quiz.timerWarningSurface
