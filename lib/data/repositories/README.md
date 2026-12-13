@@ -6,5 +6,5 @@
 
 `TriviaRepositoryImpl` fetches categories and questions from `TriviaApi`,
 caches successful responses through `QuestionCacheDao`, and falls back to
-cached data when the network is unavailable. `SqliteQuestionCacheDao` stores
-that cache in the local database.
+cached data when the network is unavailable. `QuestionCacheDaoImpl` stores
+that cache in SQLite.

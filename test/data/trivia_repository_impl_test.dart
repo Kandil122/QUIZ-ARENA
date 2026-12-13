@@ -2,7 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:quiz_arena/core/errors/app_exception.dart';
 import 'package:quiz_arena/data/local/app_database.dart';
-import 'package:quiz_arena/data/local/sqlite_question_cache_dao.dart';
+import 'package:quiz_arena/data/local/daos/question_cache_dao_impl.dart';
 import 'package:quiz_arena/data/remote/trivia/trivia_api.dart';
 import 'package:quiz_arena/data/repositories/fake_question_cache_dao.dart';
 import 'package:quiz_arena/data/repositories/trivia_repository_impl.dart';
@@ -63,7 +63,7 @@ void main() {
           categories: const <Category>[category],
           questions: const <Question>[question],
         ),
-        cache: SqliteQuestionCacheDao(database),
+        cache: QuestionCacheDaoImpl(database),
       );
 
       expect(
@@ -73,7 +73,7 @@ void main() {
 
       final offline = TriviaRepositoryImpl(
         api: _FakeTriviaApi(questionError: const Network()),
-        cache: SqliteQuestionCacheDao(database),
+        cache: QuestionCacheDaoImpl(database),
       );
       expect(
         await offline.getQuestions(amount: 1, categoryId: category.id),

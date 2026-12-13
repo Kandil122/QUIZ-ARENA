@@ -48,9 +48,10 @@ UploadFailure classifyUploadFailure(PendingScore item, Object error) {
 /// attemptId).
 class RemotePendingUploader {
   RemotePendingUploader({
-    required this._leaderboards,
-    required this._challenges,
-  });
+    required LeaderboardRepository leaderboards,
+    required ChallengeRepository challenges,
+  }) : _leaderboards = leaderboards, // ignore: prefer_initializing_formals
+       _challenges = challenges; // ignore: prefer_initializing_formals
 
   final LeaderboardRepository _leaderboards;
   final ChallengeRepository _challenges;

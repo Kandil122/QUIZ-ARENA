@@ -1,20 +1,30 @@
+import 'dart:async';
+
 import 'package:provider/provider.dart';
 import 'package:provider/single_child_widget.dart';
 
+import '../../core/connectivity/connectivity_service.dart';
+import '../../data/local/app_database.dart';
+import '../../data/local/daos/question_cache_dao_impl.dart';
 import '../../data/repositories/fake_local_data.dart';
 import '../../data/repositories/fake_match_repository.dart';
 import '../../data/repositories/fake_pack_repository.dart';
 import '../../data/repositories/fake_pending_score_queue.dart';
 import '../../data/repositories/fake_question_cache_dao.dart';
+import '../../data/repositories/match_repository_impl.dart';
+import '../../data/sync/pending_score_queue_impl.dart';
+import '../../data/sync/pending_uploader.dart';
+import '../../data/sync/sync_service.dart';
 import '../../domain/models/pending_score.dart';
+import '../../domain/repositories/challenge_repository.dart';
+import '../../domain/repositories/leaderboard_repository.dart';
 import '../../domain/repositories/match_repository.dart';
 import '../../domain/repositories/pack_repository.dart';
 import '../../domain/repositories/pending_score_queue.dart';
 import '../../domain/repositories/question_cache_dao.dart';
 import 'provider_bindings.dart';
 
-/// Owner: Member C. In-memory fakes for the local data area; the real
-/// SQLite versions are added when the DI is switched to real (A-13).
+/// Owner: Member C. In-memory fakes for the local data area.
 List<SingleChildWidget> _dataFakes() => <SingleChildWidget>[
   Provider<QuestionCacheDao>(
     create: (_) => FakeQuestionCacheDao(
@@ -34,10 +44,51 @@ List<SingleChildWidget> _dataFakes() => <SingleChildWidget>[
   Provider<PackRepository>(create: (_) => FakePackRepository()),
 ];
 
+List<SingleChildWidget> _dataReal() => <SingleChildWidget>[
+  Provider<QuestionCacheDao>(
+    create: (_) => QuestionCacheDaoImpl(AppDatabase.instance),
+  ),
+  Provider<PendingScoreQueueImpl>(
+    create: (context) => PendingScoreQueueImpl(
+      AppDatabase.instance,
+      uploader: RemotePendingUploader(
+        leaderboards: context.read<LeaderboardRepository>(),
+        challenges: context.read<ChallengeRepository>(),
+      ).call,
+    ),
+    dispose: (_, queue) => queue.dispose(),
+  ),
+  ProxyProvider<PendingScoreQueueImpl, PendingScoreQueue>(
+    update: (_, queue, _) => queue,
+  ),
+  Provider<SyncService>(
+    lazy: false,
+    create: (context) {
+      final service = SyncService(
+        queue: context.read<PendingScoreQueue>(),
+        connectivity: context.read<ConnectivityService>().onConnectivityChanged,
+      )..start();
+      return service;
+    },
+    dispose: (_, service) => service.dispose(),
+  ),
+  ProxyProvider2<PendingScoreQueueImpl, SyncService, MatchRepository>(
+    update: (_, queue, sync, _) => MatchRepositoryImpl(
+      AppDatabase.instance,
+      onPendingScoreSaved: (_) {
+        unawaited(queue.refreshCount());
+        unawaited(sync.onMatchSaved());
+      },
+    ),
+  ),
+  // C-12 has not supplied a SQLite PackRepository yet.
+  Provider<PackRepository>(create: (_) => FakePackRepository()),
+];
+
 List<SingleChildWidget> dataProviders({
   required bool useFakes,
   required ProviderBindings bindings,
 }) => <SingleChildWidget>[
-  if (useFakes) ..._dataFakes(),
+  ...(useFakes ? _dataFakes() : _dataReal()),
   ...bindings.select(useFakes: useFakes),
 ];
