@@ -71,7 +71,7 @@ void main() {
     // The clock moves one second per call, so "least recently served" is
     // well defined.
     return QuestionCacheDaoImpl(
-      await db.database,
+      db,
       clock: () => DateTime.utc(2026, 12, 13).add(Duration(seconds: tick++)),
     );
   }

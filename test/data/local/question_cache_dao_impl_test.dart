@@ -37,7 +37,10 @@ void main() {
   setUp(() async {
     appDatabase = AppDatabase(factory: databaseFactoryFfi);
     db = await appDatabase.database;
-    dao = QuestionCacheDaoImpl(db, clock: () => DateTime.utc(2026, 12, 13));
+    dao = QuestionCacheDaoImpl(
+      appDatabase,
+      clock: () => DateTime.utc(2026, 12, 13),
+    );
     await dao.upsertCategories(categories);
   });
 

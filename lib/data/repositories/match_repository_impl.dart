@@ -20,13 +20,13 @@ import '../local/daos/storage_guard.dart';
 /// * [getHistory] is two queries per page (matches, then every player's
 ///   totals for that page), served by `idx_matches_player_finished` and
 ///   `idx_match_answers_match_id`.
+/// * Every call goes through [AppDatabase.run], so a background close
+///   (C-10) waits for a save in progress instead of cutting it off.
 /// * Errors are thrown as `Validation`, `Conflict` or `Storage`.
 class MatchRepositoryImpl implements MatchRepository {
   MatchRepositoryImpl(this._appDatabase);
 
   final AppDatabase _appDatabase;
-
-  Future<Database> get _db => _appDatabase.database;
 
   @override
   Future<void> saveMatch(
@@ -49,16 +49,17 @@ class MatchRepositoryImpl implements MatchRepository {
         return playerOrder[a.playerId]!.compareTo(playerOrder[b.playerId]!);
       });
 
-    final db = await _db;
     await guardStorage(
-      () => db.transaction((txn) async {
-        await PlayerDao(txn).upsertAll(players);
-        await MatchDao(txn).insert(match);
-        await MatchAnswerDao(txn).insertAll(ordered);
-        if (pendingScore != null) {
-          await _enqueue(txn, pendingScore);
-        }
-      }),
+      () => _appDatabase.run(
+        (db) => db.transaction((txn) async {
+          await PlayerDao(txn).upsertAll(players);
+          await MatchDao(txn).insert(match);
+          await MatchAnswerDao(txn).insertAll(ordered);
+          if (pendingScore != null) {
+            await _enqueue(txn, pendingScore);
+          }
+        }),
+      ),
     );
   }
 
@@ -69,31 +70,32 @@ class MatchRepositoryImpl implements MatchRepository {
     int offset = 0,
   }) async {
     if (limit <= 0) return const <Match>[];
-    final db = await _db;
-    final page = await MatchDao(db)
-        .getHistory(playerId, limit: limit, offset: offset < 0 ? 0 : offset);
-    final scores = await MatchDao(db)
-        .playerScoresFor(page.map((m) => m.id).toList());
-    return page.map((m) => m.copyWith(players: scores[m.id])).toList();
+    return _appDatabase.run((db) async {
+      final page = await MatchDao(db)
+          .getHistory(playerId, limit: limit, offset: offset < 0 ? 0 : offset);
+      final scores = await MatchDao(db)
+          .playerScoresFor(page.map((m) => m.id).toList());
+      return page.map((m) => m.copyWith(players: scores[m.id])).toList();
+    });
   }
 
   @override
-  Future<MatchDetail?> getMatchDetail(String matchId) async {
-    final db = await _db;
-    final matches = MatchDao(db);
-    final match = await matches.findById(matchId);
-    if (match == null) return null;
-    final players = await matches.playerScores(matchId);
-    final answers = await MatchAnswerDao(db).getForMatch(matchId);
-    return MatchDetail(
-      match: match.copyWith(players: players),
-      answers: answers,
-    );
-  }
+  Future<MatchDetail?> getMatchDetail(String matchId) =>
+      _appDatabase.run((db) async {
+        final matches = MatchDao(db);
+        final match = await matches.findById(matchId);
+        if (match == null) return null;
+        final players = await matches.playerScores(matchId);
+        final answers = await MatchAnswerDao(db).getForMatch(matchId);
+        return MatchDetail(
+          match: match.copyWith(players: players),
+          answers: answers,
+        );
+      });
 
   @override
-  Future<List<CategoryAccuracy>> getAccuracyStats(String playerId) async =>
-      MatchAnswerDao(await _db).accuracyByCategory(playerId);
+  Future<List<CategoryAccuracy>> getAccuracyStats(String playerId) =>
+      _appDatabase.run((db) => MatchAnswerDao(db).accuracyByCategory(playerId));
 
   /// Same rule as `PendingScoreQueue.enqueue`: a `score_id` that is already
   /// queued is left as it is. `ON CONFLICT(score_id) DO NOTHING` is used
