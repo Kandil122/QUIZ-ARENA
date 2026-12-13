@@ -16,9 +16,11 @@ abstract class QuestionCacheDao {
   /// marks them as used. Filters by [categoryId] and [difficulty] when they
   /// are given.
   ///
-  /// No-repeat rule: when fewer than [count] unused questions are left, the
-  /// used flags of the matching questions are reset and the rest are taken
-  /// from them, so a question only repeats once all of them were used.
+  /// No-repeat rule (C-09): when fewer than [count] unused questions are
+  /// left, the used flags of the matching questions only (that category, and
+  /// that difficulty when given) are reset and the rest are taken from them,
+  /// least recently served first. A question only repeats once all of them
+  /// were used, and other categories keep their progress.
   /// Returns fewer than [count] only when the cache holds fewer matching
   /// questions, and an empty list when it holds none.
   Future<List<Question>> takeUnused({
@@ -30,6 +32,11 @@ abstract class QuestionCacheDao {
   /// How many questions are cached for [categoryId] (all categories when
   /// null), used or not. Offline games can use at most this many.
   Future<int> countAvailable({int? categoryId, String? difficulty});
+
+  /// Clears the used flags of [categoryId] (every category when null), so
+  /// its questions can be served again. Other categories are not touched.
+  /// Backs `TriviaRepository.resetSession`.
+  Future<void> resetUsed({int? categoryId});
 
   /// Inserts or updates [categories].
   Future<void> upsertCategories(List<Category> categories);

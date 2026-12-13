@@ -86,6 +86,15 @@ class FakeQuestionCacheDao implements QuestionCacheDao {
   }
 
   @override
+  Future<void> resetUsed({int? categoryId}) async {
+    for (final row in _questions.values) {
+      if (categoryId == null || row.question.categoryId == categoryId) {
+        row.used = false;
+      }
+    }
+  }
+
+  @override
   Future<void> upsertCategories(List<Category> categories) async {
     for (final category in categories) {
       _categories[category.id] = category;

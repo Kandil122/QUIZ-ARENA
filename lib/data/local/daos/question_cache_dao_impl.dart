@@ -11,7 +11,13 @@ import 'storage_guard.dart';
 ///
 /// * Upserts only touch the content columns, so re-fetching a question keeps
 ///   its `used` flag and `last_used_at`.
-/// * Rows are read in insertion order (`rowid`), like the fake.
+/// * No-repeat rule (C-09): [takeUnused] serves unused questions and marks
+///   them used. Only when fewer are left than asked for does it reset the
+///   flags, and only of the matching questions (that category, and that
+///   difficulty when given), so other categories keep their progress.
+/// * Questions are served least recently served first (`last_used_at`,
+///   never-served first), then in insertion order (`rowid`). A new round
+///   therefore follows the same order as the one before.
 /// * [takeUnused] runs in one transaction, so two games started at the same
 ///   time can never be handed the same question.
 /// * SQLite errors are thrown as `Storage` exceptions.
@@ -143,6 +149,17 @@ ON CONFLICT(id) DO UPDATE SET
       });
 
   @override
+  Future<void> resetUsed({int? categoryId}) => guardStorage(() async {
+    final filter = _Filter(categoryId: categoryId);
+    await _db.update(
+      table,
+      <String, Object?>{'used': 0},
+      where: filter.where,
+      whereArgs: filter.args,
+    );
+  });
+
+  @override
   Future<void> upsertCategories(List<Category> categories) =>
       _categories.upsertAll(categories);
 
@@ -165,7 +182,7 @@ ON CONFLICT(id) DO UPDATE SET
       table,
       where: filter.and(conditions.isEmpty ? null : conditions.join(' AND ')),
       whereArgs: <Object?>[...filter.args, ...excludeIds],
-      orderBy: 'rowid',
+      orderBy: 'last_used_at, rowid',
       limit: limit,
     );
     return rows.map(_fromRow).toList();
