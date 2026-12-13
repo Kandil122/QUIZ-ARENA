@@ -19,7 +19,11 @@ import '../../domain/repositories/pending_score_queue.dart';
 /// does not start a second flush; it makes the running one go round once
 /// more when it ends, so a row queued meanwhile is not left behind.
 class SyncService {
-  SyncService({required this._queue, required this._connectivity});
+  SyncService({
+    required PendingScoreQueue queue,
+    required Stream<bool> connectivity,
+  }) : _queue = queue, // ignore: prefer_initializing_formals
+       _connectivity = connectivity; // ignore: prefer_initializing_formals
 
   final PendingScoreQueue _queue;
   final Stream<bool> _connectivity;

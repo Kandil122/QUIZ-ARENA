@@ -87,7 +87,18 @@ This creates `lib/firebase_options.dart` and `android/app/google-services.json`.
 firebase emulators:exec --only auth "flutter test integration_test/auth_flow_test.dart"
 ```
 
-The Firebase emulator needs JDK 21 or newer. The app itself still uses the fake sign-in until A-13 (#13) switches the providers.
+The Firebase emulator needs JDK 21 or newer. The application entry point uses real Firebase sign-in; the auth-flow test overrides only the auth repository so it can exercise the local emulator.
+
+### MS2 real-provider navigation
+
+`integration_test/ms2_navigation_test.dart` signs up against the local Auth and
+Firestore emulators, then exercises the real-provider app through packs,
+leaderboard, profile, settings, game setup, a trivia round, and Results. The
+trivia API needs internet access. With an Android emulator running, execute:
+
+```powershell
+npx --yes firebase-tools emulators:exec --project quiz-arena-742ef --only auth,firestore "flutter test integration_test/ms2_navigation_test.dart -d emulator-5554"
+```
 
 ## 7. Testing unique nicknames: D-08 (#56)
 

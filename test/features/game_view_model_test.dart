@@ -1,9 +1,14 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:quiz_arena/core/errors/app_exception.dart';
+import 'package:quiz_arena/data/local/app_database.dart';
 import 'package:quiz_arena/data/repositories/fake_match_repository.dart';
 import 'package:quiz_arena/data/repositories/fake_pack_repository.dart';
 import 'package:quiz_arena/data/repositories/fake_pending_score_queue.dart';
 import 'package:quiz_arena/data/repositories/fake_profile_repository.dart';
+import 'package:quiz_arena/data/repositories/match_repository_impl.dart';
+import 'package:quiz_arena/data/sync/pending_score_queue_impl.dart';
 import 'package:quiz_arena/domain/models/category.dart';
 import 'package:quiz_arena/domain/models/game_config.dart';
 import 'package:quiz_arena/domain/models/game_mode.dart';
@@ -11,9 +16,13 @@ import 'package:quiz_arena/domain/models/match.dart';
 import 'package:quiz_arena/domain/models/match_answer.dart';
 import 'package:quiz_arena/domain/models/pending_score.dart';
 import 'package:quiz_arena/domain/models/player.dart';
+import 'package:quiz_arena/domain/models/player_profile.dart';
 import 'package:quiz_arena/domain/models/question.dart';
+import 'package:quiz_arena/domain/repositories/match_repository.dart';
+import 'package:quiz_arena/domain/repositories/profile_repository.dart';
 import 'package:quiz_arena/domain/repositories/trivia_repository.dart';
 import 'package:quiz_arena/features/question/game_view_model.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import '../support/static_trivia_repository.dart';
 
@@ -77,6 +86,11 @@ class _FlakyTriviaRepository implements TriviaRepository {
   Future<void> resetSession() async {}
 }
 
+class _OfflineProfileRepository extends FakeProfileRepository {
+  @override
+  Future<PlayerProfile?> getProfile(String uid) async => throw const Network();
+}
+
 /// A clock that only moves when the test moves it.
 class FakeClock extends GameClock {
   FakeClock(this.time);
@@ -94,7 +108,8 @@ class FakeClock extends GameClock {
 GameViewModel _makeViewModel({
   required FakeClock clock,
   GameConfig config = _solo,
-  FakeMatchRepository? matches,
+  MatchRepository? matches,
+  ProfileRepository? profiles,
   bool canCompete = false,
   TriviaRepository? trivia,
 }) {
@@ -102,7 +117,7 @@ GameViewModel _makeViewModel({
     trivia: trivia ?? StaticTriviaRepository(),
     matches: matches ?? FakeMatchRepository(seedHistory: false),
     packs: FakePackRepository(),
-    profiles: FakeProfileRepository(),
+    profiles: profiles ?? FakeProfileRepository(),
     config: config,
     ownerId: 'owner-1',
     canCompete: canCompete,
@@ -114,7 +129,8 @@ GameViewModel _makeViewModel({
 Future<GameViewModel> _loaded(
   FakeClock clock, {
   GameConfig config = _solo,
-  FakeMatchRepository? matches,
+  MatchRepository? matches,
+  ProfileRepository? profiles,
   bool canCompete = false,
   TriviaRepository? trivia,
 }) async {
@@ -122,6 +138,7 @@ Future<GameViewModel> _loaded(
     clock: clock,
     config: config,
     matches: matches,
+    profiles: profiles,
     canCompete: canCompete,
     trivia: trivia,
   );
@@ -130,8 +147,24 @@ Future<GameViewModel> _loaded(
 }
 
 // Lets the save (which runs in the background) finish.
-Future<void> _waitForSave() async {
-  await Future<void>.delayed(Duration.zero);
+Future<void> _waitForSave(GameViewModel viewModel) async {
+  bool isTerminal() =>
+      viewModel.saveState == SaveState.saved ||
+      viewModel.saveState == SaveState.failed;
+  if (isTerminal()) return;
+
+  final completed = Completer<void>();
+  void listener() {
+    if (isTerminal() && !completed.isCompleted) completed.complete();
+  }
+
+  viewModel.addListener(listener);
+  listener();
+  try {
+    await completed.future;
+  } finally {
+    viewModel.removeListener(listener);
+  }
 }
 
 // Answers the current question with the right option.
@@ -145,7 +178,7 @@ Future<void> _playSoloGame(GameViewModel viewModel) async {
     _answerRight(viewModel);
     if (!viewModel.isFinished) viewModel.next();
   }
-  await _waitForSave();
+  await _waitForSave(viewModel);
 }
 
 // Plays a pass-and-play game of 3 questions and 2 players to the end.
@@ -155,12 +188,14 @@ Future<void> _playFriendsGame(GameViewModel viewModel) async {
     _answerRight(viewModel);
     if (!viewModel.isFinished) viewModel.next();
   }
-  await _waitForSave();
+  await _waitForSave(viewModel);
 }
 
 FakeClock _newClock() => FakeClock(_start);
 
 void main() {
+  setUpAll(sqfliteFfiInit);
+
   group('loading', () {
     test('starts loading, then holds the questions', () async {
       final viewModel = _makeViewModel(clock: _newClock());
@@ -380,6 +415,46 @@ void main() {
 
       expect(viewModel.saveState, SaveState.saved);
       expect(queue.all, isEmpty);
+      viewModel.dispose();
+    });
+
+    test('an offline profile lookup does not block the local save', () async {
+      final database = AppDatabase(factory: databaseFactoryFfi);
+      addTearDown(database.close);
+      final queue = PendingScoreQueueImpl(database, uploader: (_) async {});
+      addTearDown(queue.dispose);
+      final matches = MatchRepositoryImpl(database);
+      final viewModel = await _loaded(
+        _newClock(),
+        matches: matches,
+        profiles: _OfflineProfileRepository(),
+        canCompete: true,
+      );
+
+      await _playSoloGame(viewModel);
+
+      expect(viewModel.saveState, SaveState.saved);
+      expect(await matches.getHistory('owner-1'), hasLength(1));
+      final pending = await queue.pending();
+      expect(pending, hasLength(1));
+      expect(pending.single.matchId, viewModel.resultsMatchId);
+      expect(pending.single.nickname, 'Player 1');
+      viewModel.dispose();
+    });
+
+    test('a guest game persists history without a pending score', () async {
+      final database = AppDatabase(factory: databaseFactoryFfi);
+      addTearDown(database.close);
+      final queue = PendingScoreQueueImpl(database, uploader: (_) async {});
+      addTearDown(queue.dispose);
+      final matches = MatchRepositoryImpl(database);
+      final viewModel = await _loaded(_newClock(), matches: matches);
+
+      await _playSoloGame(viewModel);
+
+      expect(viewModel.saveState, SaveState.saved);
+      expect(await matches.getHistory('owner-1'), hasLength(1));
+      expect(await queue.pending(), isEmpty);
       viewModel.dispose();
     });
 

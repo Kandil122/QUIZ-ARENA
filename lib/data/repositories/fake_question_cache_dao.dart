@@ -75,9 +75,11 @@ class FakeQuestionCacheDao implements QuestionCacheDao {
   }
 
   @override
-  Future<void> resetUsed() async {
+  Future<void> resetUsed({int? categoryId}) async {
     for (final row in _questions.values) {
-      row.used = false;
+      if (categoryId == null || row.question.categoryId == categoryId) {
+        row.used = false;
+      }
     }
   }
 
@@ -90,15 +92,6 @@ class FakeQuestionCacheDao implements QuestionCacheDao {
               (difficulty == null || row.question.difficulty == difficulty),
         )
         .length;
-  }
-
-  @override
-  Future<void> resetUsed({int? categoryId}) async {
-    for (final row in _questions.values) {
-      if (categoryId == null || row.question.categoryId == categoryId) {
-        row.used = false;
-      }
-    }
   }
 
   @override

@@ -29,9 +29,6 @@ abstract class QuestionCacheDao {
     String? difficulty,
   });
 
-  /// Clears the no-repeat flags for a new trivia session.
-  Future<void> resetUsed();
-
   /// How many questions are cached for [categoryId] (all categories when
   /// null), used or not. Offline games can use at most this many.
   Future<int> countAvailable({int? categoryId, String? difficulty});
