@@ -2,4 +2,6 @@
 
 **Owner:** A
 
-`ConnectivityService` stream and the offline banner.
+`ConnectivityService.onConnectivityChanged` emits the current and subsequent
+online states. `OfflineBanner` listens to it and displays a live offline
+status.

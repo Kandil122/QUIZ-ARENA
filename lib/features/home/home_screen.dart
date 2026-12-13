@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../core/connectivity/connectivity_service.dart';
+import '../../core/connectivity/offline_banner.dart';
 import '../../core/responsive/responsive_layout.dart';
 import '../../core/theme/theme_extensions.dart';
 import '../../domain/models/game_mode.dart';
@@ -10,6 +12,8 @@ const int _fakeStreakDays = 4;
 class HomeScreen extends StatelessWidget {
   const HomeScreen({
     required this.showChallenges,
+    required this.connectivityService,
+    required this.pendingScoreCount,
     required this.onToggleTheme,
     required this.onOpenSettings,
     required this.onSelectMode,
@@ -23,6 +27,8 @@ class HomeScreen extends StatelessWidget {
 
   /// Guests do not get "Challenge a friend" (D-09).
   final bool showChallenges;
+  final ConnectivityService connectivityService;
+  final Stream<int> pendingScoreCount;
 
   final ValueChanged<Brightness> onToggleTheme;
   final VoidCallback onOpenSettings;
@@ -42,6 +48,7 @@ class HomeScreen extends StatelessWidget {
       appBar: AppBar(
         title: const Text('Quiz Arena'),
         actions: <Widget>[
+          _PendingScoreBadge(counts: pendingScoreCount),
           IconButton(
             tooltip: 'Settings',
             icon: const Icon(Icons.settings_outlined),
@@ -59,9 +66,16 @@ class HomeScreen extends StatelessWidget {
           ),
         ],
       ),
-      body: ResponsiveLayout(
-        phone: _buildLayout(context, wide: false),
-        wide: _buildLayout(context, wide: true),
+      body: Column(
+        children: <Widget>[
+          OfflineBanner(connectivityService: connectivityService),
+          Expanded(
+            child: ResponsiveLayout(
+              phone: _buildLayout(context, wide: false),
+              wide: _buildLayout(context, wide: true),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -168,6 +182,37 @@ class HomeScreen extends StatelessWidget {
       ),
     );
   }
+}
+
+class _PendingScoreBadge extends StatelessWidget {
+  const _PendingScoreBadge({required this.counts});
+
+  final Stream<int> counts;
+
+  @override
+  Widget build(BuildContext context) => StreamBuilder<int>(
+    stream: counts,
+    builder: (context, snapshot) {
+      final count = snapshot.data;
+      final label = snapshot.hasError ? '!' : count?.toString() ?? '...';
+      final tooltip = snapshot.hasError
+          ? 'Pending score count unavailable'
+          : count == null
+          ? 'Loading pending score count'
+          : '$count ${count == 1 ? 'score' : 'scores'} waiting to upload';
+
+      return Tooltip(
+        message: tooltip,
+        child: Padding(
+          padding: const EdgeInsetsDirectional.only(end: 12),
+          child: Badge(
+            label: Text(label),
+            child: const Icon(Icons.cloud_upload_outlined),
+          ),
+        ),
+      );
+    },
+  );
 }
 
 class _DailyChallengeCard extends StatelessWidget {

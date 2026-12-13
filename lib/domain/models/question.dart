@@ -1,12 +1,13 @@
+import 'dart:math';
+
 /// Where a question came from.
 enum QuestionSource { api, pack }
 
 /// One multiple-choice trivia question with 4 options (a test checks this,
 /// because a const constructor cannot check a list length).
 ///
-/// The field list follows the team contract (section 3.4). [difficulty] is
-/// 'easy', 'medium' or 'hard'. Decoding from the API is added by Member A
-/// (A-10).
+/// [difficulty] is 'easy', 'medium' or 'hard'. [fromJson] decodes the API's
+/// url3986 fields and shuffles the correct answer with three incorrect ones.
 class Question {
   const Question({
     required this.id,
@@ -17,6 +18,52 @@ class Question {
     required this.correctIndex,
     required this.source,
   }) : assert(correctIndex >= 0 && correctIndex < 4);
+
+  factory Question.fromJson(
+    Map<String, dynamic> json, {
+    required int categoryId,
+    Random? random,
+  }) {
+    String decodeField(String key) {
+      final value = json[key];
+      if (value is! String) {
+        throw FormatException('Trivia question is missing "$key".');
+      }
+      return Uri.decodeComponent(value);
+    }
+
+    final text = decodeField('question');
+    final difficulty = decodeField('difficulty');
+    final correctAnswer = decodeField('correct_answer');
+    final incorrectAnswers = json['incorrect_answers'];
+    if (incorrectAnswers is! List || incorrectAnswers.length != 3) {
+      throw const FormatException(
+        'A multiple-choice trivia question must have three incorrect answers.',
+      );
+    }
+
+    final shuffledAnswers = <(String, bool)>[
+      for (final answer in incorrectAnswers)
+        if (answer is String)
+          (Uri.decodeComponent(answer), false)
+        else
+          throw const FormatException('Invalid trivia answer.'),
+      (correctAnswer, true),
+    ]..shuffle(random);
+    final options = shuffledAnswers
+        .map((answer) => answer.$1)
+        .toList(growable: false);
+
+    return Question(
+      id: 'opentdb-$categoryId-${Uri.encodeComponent(text)}',
+      categoryId: categoryId,
+      difficulty: difficulty,
+      text: text,
+      options: options,
+      correctIndex: shuffledAnswers.indexWhere((answer) => answer.$2),
+      source: QuestionSource.api,
+    );
+  }
 
   final String id;
   final int categoryId;

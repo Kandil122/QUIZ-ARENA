@@ -4,6 +4,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:quiz_arena/app/di/providers.dart';
 import 'package:quiz_arena/core/config/env_config.dart';
+import 'package:quiz_arena/core/network/dio_client.dart';
+import 'package:quiz_arena/data/remote/trivia/interceptors/dev_logging_interceptor.dart';
+import 'package:quiz_arena/data/remote/trivia/interceptors/error_mapping_interceptor.dart';
+import 'package:quiz_arena/data/remote/trivia/interceptors/request_spacing_interceptor.dart';
+import 'package:quiz_arena/data/remote/trivia/interceptors/retry_interceptor.dart';
+import 'package:quiz_arena/data/remote/trivia/interceptors/token_interceptor.dart';
 
 void main() {
   test('development config contains API settings and enables HTTP logs', () {
@@ -35,6 +41,40 @@ void main() {
       () => EnvConfig.fromEnvironment(environment: 'staging'),
       throwsArgumentError,
     );
+  });
+
+  test('Dio registers interceptors in order and logs only in development', () {
+    final production = createDioClient(EnvConfig.production);
+    expect(
+      production.interceptors
+          .skip(1)
+          .map((interceptor) => interceptor.runtimeType),
+      <Type>[
+        RetryInterceptor,
+        ErrorMappingInterceptor,
+        TokenInterceptor,
+        RequestSpacingInterceptor,
+      ],
+    );
+    production.close();
+
+    final development = createDioClient(EnvConfig.development);
+    expect(
+      development.interceptors.skip(1).first,
+      isA<DevLoggingInterceptor>(),
+    );
+    expect(
+      development.interceptors
+          .skip(2)
+          .map((interceptor) => interceptor.runtimeType),
+      <Type>[
+        RetryInterceptor,
+        ErrorMappingInterceptor,
+        TokenInterceptor,
+        RequestSpacingInterceptor,
+      ],
+    );
+    development.close();
   });
 
   testWidgets('DI provides one configured production Dio without logging', (

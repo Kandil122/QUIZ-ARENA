@@ -32,6 +32,8 @@ abstract class AppException implements Exception {
     }
 
     if (error is DioException) {
+      if (error.error case final AppException exception) return exception;
+
       if (error.type == DioExceptionType.connectionTimeout ||
           error.type == DioExceptionType.sendTimeout ||
           error.type == DioExceptionType.receiveTimeout) {

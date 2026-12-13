@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app/app.dart';
+import 'app/di/providers.dart';
 import 'core/config/env_config.dart';
 import 'core/settings/settings_repository.dart';
 import 'data/local/app_database.dart';
@@ -27,6 +28,7 @@ Future<void> main() async {
   runApp(
     QuizArenaApp(
       settingsRepository: SharedPreferencesSettingsRepository(preferences),
+      //dependencyConfig: const AppDependencyConfig(useCoreFakes: false),
       envConfig: EnvConfig.fromEnvironment(),
     ),
   );

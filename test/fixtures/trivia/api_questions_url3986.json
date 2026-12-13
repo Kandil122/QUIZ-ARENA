@@ -1,0 +1,21 @@
+{
+  "response_code": 0,
+  "results": [
+    {
+      "type": "multiple",
+      "difficulty": "medium",
+      "category": "General%20Knowledge",
+      "question": "In%20what%20year%20did%20Halley%27s%20Comet%2C%20which%20will%20not%20appear%20again%20until%20the%20year%202061%2C%20previously%20approach%20Earth%3F",
+      "correct_answer": "1986",
+      "incorrect_answers": ["2001", "1942", "1909"]
+    },
+    {
+      "type": "multiple",
+      "difficulty": "easy",
+      "category": "General%20Knowledge",
+      "question": "The%20%E2%80%9Cfairy%E2%80%9D%20type%20made%20it%E2%80%99s%20debut%20in%20which%20generation%20of%20the%20Pokemon%20core%20series%20games%3F",
+      "correct_answer": "6th",
+      "incorrect_answers": ["2nd", "7th", "4th"]
+    }
+  ]
+}
