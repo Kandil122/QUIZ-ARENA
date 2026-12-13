@@ -5,12 +5,12 @@ import '../results_view_model.dart';
 
 /// The big score of the chosen player, with who won in pass-and-play.
 class ScoreSummary extends StatelessWidget {
-  const ScoreSummary({required this.summary, this.winner, super.key});
+  const ScoreSummary({required this.summary, this.headline, super.key});
 
   final PlayerSummary summary;
 
-  /// Shown only in pass-and-play. Null means no single winner.
-  final String? winner;
+  /// "Sara wins!" or the tie line. Shown only in pass-and-play.
+  final String? headline;
 
   @override
   Widget build(BuildContext context) {
@@ -21,9 +21,9 @@ class ScoreSummary extends StatelessWidget {
         padding: EdgeInsets.all(spacing.lg),
         child: Column(
           children: <Widget>[
-            if (winner != null) ...<Widget>[
+            if (headline != null) ...<Widget>[
               Text(
-                '$winner wins!',
+                headline!,
                 style: theme.textTheme.titleMedium?.copyWith(
                   color: theme.colorScheme.primary,
                 ),

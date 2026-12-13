@@ -71,6 +71,25 @@ class ResultsViewModel extends ChangeNotifier {
     return top.length == 1 ? top.first : null;
   }
 
+  /// Everyone with the highest score, only in pass-and-play. More than
+  /// one player means a tie, and then they share the win.
+  List<PlayerSummary> get winners {
+    if (!isPassAndPlay) return const <PlayerSummary>[];
+    final best = _players.first.points;
+    return _players.where((player) => player.points == best).toList();
+  }
+
+  /// A line like "Sara wins!" or "It's a tie: Sara and Omar". Null in a
+  /// solo game.
+  String? get headline {
+    final top = winners;
+    if (top.isEmpty) return null;
+    if (top.length == 1) return '${top.first.nickname} wins!';
+    final names = top.map((player) => player.nickname).toList();
+    final last = names.removeLast();
+    return "It's a tie: ${names.join(', ')} and $last";
+  }
+
   /// The selected player's answers, in question order.
   List<MatchAnswer> get review => _detail!.answersOf(selected.playerId);
 

@@ -56,7 +56,15 @@ void main() {
       await tester.ensureVisible(firstAnswer);
       await tester.tap(firstAnswer);
       await tester.pumpAndSettle();
+      // Give the save of the finished game time to end.
+      await tester.pump(const Duration(milliseconds: 50));
       if (find.text('See results').evaluate().isNotEmpty) break;
+      if (find.text('Next question').evaluate().isEmpty) {
+        // Shows what is on the screen, to find out why it is stuck.
+        final texts = tester.widgetList<Text>(find.byType(Text));
+        debugPrint(texts.map((text) => text.data).join(' | '));
+        break;
+      }
       final next = find.text('Next question');
       await tester.ensureVisible(next);
       await tester.tap(next);

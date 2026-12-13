@@ -209,4 +209,76 @@ void main() {
       viewModel.dispose();
     });
   });
+
+  group('checking the input', () {
+    test('the same name twice is not allowed (any case)', () async {
+      final viewModel = _buildViewModel(passAndPlay: true);
+      await viewModel.loadCategories();
+      viewModel.nameController(0).text = 'Mona';
+      viewModel.nameController(1).text = ' mona ';
+
+      expect(viewModel.canStart, isFalse);
+      expect(viewModel.nameError(0), isNull);
+      expect(viewModel.nameError(1), 'This name is already used');
+
+      viewModel.nameController(1).text = 'Sara';
+      expect(viewModel.nameError(1), isNull);
+      expect(viewModel.canStart, isTrue);
+      viewModel.dispose();
+    });
+
+    test('an empty name shows an error only after it was used', () async {
+      final viewModel = _buildViewModel(passAndPlay: true);
+      await viewModel.loadCategories();
+
+      expect(viewModel.nameError(0), isNull);
+
+      viewModel.nameController(0).text = 'Mona';
+      viewModel.nameController(0).text = '';
+      expect(viewModel.nameError(0), 'Enter a name');
+      viewModel.dispose();
+    });
+
+    test('there are no name errors in a solo game', () async {
+      final viewModel = _buildViewModel();
+      await viewModel.loadCategories();
+
+      expect(viewModel.nameError(0), isNull);
+      expect(viewModel.formError, isNull);
+      expect(viewModel.canStart, isTrue);
+      viewModel.dispose();
+    });
+  });
+
+  group('playing a question pack', () {
+    test('the config keeps the pack id', () async {
+      final viewModel = GameSetupViewModel(
+        repository: FakeTriviaRepository(random: Random(1)),
+        packId: 'pack-1',
+      );
+      await viewModel.loadCategories();
+
+      final config = viewModel.buildConfig();
+
+      expect(config.mode, GameMode.pack);
+      expect(config.packId, 'pack-1');
+      viewModel.dispose();
+    });
+
+    test('a pack with friends is still pass-and-play and keeps the id', () {
+      final viewModel = GameSetupViewModel(
+        repository: FakeTriviaRepository(random: Random(1)),
+        passAndPlay: true,
+        packId: 'pack-1',
+      );
+      viewModel.nameController(0).text = 'Mona';
+      viewModel.nameController(1).text = 'Sara';
+
+      final config = viewModel.buildConfig();
+
+      expect(config.mode, GameMode.passAndPlay);
+      expect(config.packId, 'pack-1');
+      viewModel.dispose();
+    });
+  });
 }

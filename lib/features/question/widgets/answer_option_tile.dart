@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../game_shared/game_theme.dart';
-import '../question_view_model.dart';
+import '../game_view_model.dart';
 
 /// One answer option: a letter, the text, and a mark after the answer.
 class AnswerOptionTile extends StatelessWidget {

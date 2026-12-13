@@ -5,12 +5,14 @@ import 'package:provider/provider.dart';
 import '../../domain/models/game_config.dart';
 import '../../domain/models/game_mode.dart';
 import '../../domain/repositories/match_repository.dart';
+import '../../domain/repositories/pack_repository.dart';
+import '../../domain/repositories/profile_repository.dart';
 import '../../domain/repositories/trivia_repository.dart';
 import '../../features/game_setup/game_setup_screen.dart';
 import '../../features/game_setup/game_setup_view_model.dart';
 import '../../features/game_shared/results_link.dart';
+import '../../features/question/game_view_model.dart';
 import '../../features/question/question_screen.dart';
-import '../../features/question/question_view_model.dart';
 import '../../features/results/results_screen.dart';
 import '../../features/results/results_view_model.dart';
 import '../session/player_session.dart';
@@ -23,6 +25,9 @@ const GameConfig _defaultConfig = GameConfig(
   amount: GameConfig.minAmount,
   playerNames: <String>['Player 1'],
 );
+
+/// Used as the owner of a game when nobody is signed in.
+const String _localPlayerId = 'local-player';
 
 List<GoRoute> gameRoutes({
   required ValueChanged<Brightness> onToggleTheme,
@@ -38,6 +43,7 @@ List<GoRoute> gameRoutes({
           final viewModel = GameSetupViewModel(
             repository: context.read<TriviaRepository>(),
             passAndPlay: mode == GameMode.passAndPlay.name,
+            packId: query[RouteParamKeys.packId],
             initialCategoryId: int.tryParse(
               query[RouteParamKeys.category] ?? '',
             ),
@@ -56,11 +62,17 @@ List<GoRoute> gameRoutes({
     builder: (context, state) {
       final extra = state.extra;
       final config = extra is GameConfig ? extra : _defaultConfig;
-      return ChangeNotifierProvider<QuestionViewModel>(
+      return ChangeNotifierProvider<GameViewModel>(
         create: (context) {
-          final viewModel = QuestionViewModel(
-            repository: context.read<TriviaRepository>(),
+          final session = context.read<PlayerSession>();
+          final viewModel = GameViewModel(
+            trivia: context.read<TriviaRepository>(),
+            matches: context.read<MatchRepository>(),
+            packs: context.read<PackRepository>(),
+            profiles: context.read<ProfileRepository>(),
             config: config,
+            ownerId: session.user?.uid ?? _localPlayerId,
+            canCompete: session.canCompete,
           );
           viewModel.load();
           return viewModel;

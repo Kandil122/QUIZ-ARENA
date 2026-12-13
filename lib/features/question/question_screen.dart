@@ -8,7 +8,8 @@ import '../game_shared/game_theme.dart';
 import '../game_shared/results_link.dart';
 import '../game_shared/theme_toggle_button.dart';
 import '../game_shared/wide_fallback.dart';
-import 'question_view_model.dart';
+import 'game_view_model.dart';
+import 'hand_off_view.dart';
 import 'widgets/answer_options.dart';
 import 'widgets/lifeline_bar.dart';
 import 'widgets/question_card.dart';
@@ -23,8 +24,8 @@ class QuestionScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final viewModel = context.watch<QuestionViewModel>();
-    final ready = viewModel.loadState == QuestionLoadState.ready;
+    final viewModel = context.watch<GameViewModel>();
+    final ready = viewModel.loadState == GameLoadState.ready;
     final title = ready
         ? 'Question ${viewModel.questionNumber} of ${viewModel.totalQuestions}'
         : 'Question';
@@ -37,20 +38,27 @@ class QuestionScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildBody(BuildContext context, QuestionViewModel viewModel) {
+  Widget _buildBody(BuildContext context, GameViewModel viewModel) {
     switch (viewModel.loadState) {
-      case QuestionLoadState.loading:
+      case GameLoadState.loading:
         return const Center(child: CircularProgressIndicator());
-      case QuestionLoadState.error:
+      case GameLoadState.error:
         return GameErrorView(
           message: viewModel.errorMessage ?? 'Something went wrong.',
           onRetry: viewModel.load,
         );
-      case QuestionLoadState.ready:
+      case GameLoadState.ready:
+        if (viewModel.isHandOff) {
+          return HandOffView(
+            playerName: viewModel.playerName,
+            onReady: viewModel.confirmHandOff,
+          );
+        }
         void onSpeak() => _showSoon(context, 'Reading aloud comes later.');
         void onListen() => _showSoon(context, 'Voice answers come later.');
         void onFinish() {
-          context.go(resultsLocation(viewModel.resultsMatchId));
+          final matchId = viewModel.resultsMatchId;
+          if (matchId != null) context.go(resultsLocation(matchId));
         }
         final phone = _PhoneBody(
           viewModel: viewModel,
@@ -87,7 +95,7 @@ class _PhoneBody extends StatelessWidget {
     required this.onFinish,
   });
 
-  final QuestionViewModel viewModel;
+  final GameViewModel viewModel;
   final VoidCallback onSpeak;
   final VoidCallback onListen;
   final VoidCallback onFinish;
@@ -95,20 +103,40 @@ class _PhoneBody extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final spacing = context.spacing;
-    return ListView(
-      padding: EdgeInsets.all(spacing.md),
+    // The Next button stays at the bottom, so it is never hidden below
+    // the scrolling part on a small phone.
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        QuestionStatusBar(viewModel: viewModel),
-        SizedBox(height: spacing.md),
-        QuestionCard(question: viewModel.current),
-        SizedBox(height: spacing.md),
-        AnswerOptions(viewModel: viewModel),
-        SizedBox(height: spacing.sm),
-        LifelineBar(viewModel: viewModel, onSpeak: onSpeak, onListen: onListen),
-        if (viewModel.answered) ...<Widget>[
-          SizedBox(height: spacing.md),
-          NextButton(viewModel: viewModel, onFinish: onFinish),
-        ],
+        Expanded(
+          child: ListView(
+            padding: EdgeInsets.all(spacing.md),
+            children: <Widget>[
+              QuestionStatusBar(viewModel: viewModel),
+              SizedBox(height: spacing.md),
+              QuestionCard(question: viewModel.current),
+              SizedBox(height: spacing.md),
+              AnswerOptions(viewModel: viewModel),
+              FeedbackText(viewModel: viewModel),
+              SizedBox(height: spacing.sm),
+              LifelineBar(
+                viewModel: viewModel,
+                onSpeak: onSpeak,
+                onListen: onListen,
+              ),
+            ],
+          ),
+        ),
+        if (viewModel.answered)
+          Padding(
+            padding: EdgeInsets.fromLTRB(
+              spacing.md,
+              spacing.sm,
+              spacing.md,
+              spacing.md,
+            ),
+            child: NextButton(viewModel: viewModel, onFinish: onFinish),
+          ),
       ],
     );
   }
@@ -124,7 +152,7 @@ class _WideBody extends StatelessWidget {
     required this.onFinish,
   });
 
-  final QuestionViewModel viewModel;
+  final GameViewModel viewModel;
   final VoidCallback onSpeak;
   final VoidCallback onListen;
   final VoidCallback onFinish;
@@ -146,20 +174,34 @@ class _WideBody extends StatelessWidget {
           ),
         ),
         Expanded(
-          child: ListView(
-            padding: EdgeInsets.all(spacing.md),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
-              AnswerOptions(viewModel: viewModel, columns: 2),
-              SizedBox(height: spacing.sm),
-              LifelineBar(
-                viewModel: viewModel,
-                onSpeak: onSpeak,
-                onListen: onListen,
+              Expanded(
+                child: ListView(
+                  padding: EdgeInsets.all(spacing.md),
+                  children: <Widget>[
+                    AnswerOptions(viewModel: viewModel, columns: 2),
+                    FeedbackText(viewModel: viewModel),
+                    SizedBox(height: spacing.sm),
+                    LifelineBar(
+                      viewModel: viewModel,
+                      onSpeak: onSpeak,
+                      onListen: onListen,
+                    ),
+                  ],
+                ),
               ),
-              if (viewModel.answered) ...<Widget>[
-                SizedBox(height: spacing.md),
-                NextButton(viewModel: viewModel, onFinish: onFinish),
-              ],
+              if (viewModel.answered)
+                Padding(
+                  padding: EdgeInsets.fromLTRB(
+                    spacing.md,
+                    spacing.sm,
+                    spacing.md,
+                    spacing.md,
+                  ),
+                  child: NextButton(viewModel: viewModel, onFinish: onFinish),
+                ),
             ],
           ),
         ),
@@ -168,7 +210,30 @@ class _WideBody extends StatelessWidget {
   }
 }
 
-/// "Next question", or "See results" on the last question.
+/// A short line under the answers: right, wrong or time is up.
+class FeedbackText extends StatelessWidget {
+  const FeedbackText({required this.viewModel, super.key});
+
+  final GameViewModel viewModel;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = viewModel.feedback;
+    if (text == null) return const SizedBox.shrink();
+    return Padding(
+      padding: EdgeInsets.only(top: context.spacing.sm),
+      child: Text(
+        text,
+        key: const ValueKey<String>('feedback'),
+        textAlign: TextAlign.center,
+        style: Theme.of(context).textTheme.titleMedium,
+      ),
+    );
+  }
+}
+
+/// "Next question", or "See results" on the last question. The last
+/// button waits until the game is saved.
 class NextButton extends StatelessWidget {
   const NextButton({
     required this.viewModel,
@@ -176,14 +241,44 @@ class NextButton extends StatelessWidget {
     super.key,
   });
 
-  final QuestionViewModel viewModel;
+  final GameViewModel viewModel;
   final VoidCallback onFinish;
 
   @override
   Widget build(BuildContext context) {
-    return FilledButton(
-      onPressed: viewModel.isLast ? onFinish : viewModel.next,
-      child: Text(viewModel.isLast ? 'See results' : 'Next question'),
-    );
+    if (!viewModel.isFinished) {
+      return FilledButton(
+        onPressed: viewModel.next,
+        child: const Text('Next question'),
+      );
+    }
+    switch (viewModel.saveState) {
+      case SaveState.saved:
+        return FilledButton(
+          onPressed: onFinish,
+          child: const Text('See results'),
+        );
+      case SaveState.failed:
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            Text(
+              viewModel.saveError ?? 'The game could not be saved.',
+              textAlign: TextAlign.center,
+            ),
+            SizedBox(height: context.spacing.sm),
+            FilledButton(
+              onPressed: viewModel.retrySave,
+              child: const Text('Try saving again'),
+            ),
+          ],
+        );
+      case SaveState.notSaved:
+      case SaveState.saving:
+        return const FilledButton(
+          onPressed: null,
+          child: Text('Saving your game...'),
+        );
+    }
   }
 }

@@ -169,6 +169,7 @@ class PlayersPicker extends StatelessWidget {
                 textCapitalization: TextCapitalization.words,
                 decoration: InputDecoration(
                   labelText: 'Player ${i + 1} name',
+                  errorText: viewModel.nameError(i),
                   border: const OutlineInputBorder(),
                 ),
               ),

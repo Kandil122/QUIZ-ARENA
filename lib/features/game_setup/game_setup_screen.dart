@@ -69,12 +69,15 @@ class _PhoneLayout extends StatelessWidget {
     return ListView(
       padding: EdgeInsets.all(spacing.md),
       children: <Widget>[
-        CategoryPicker(viewModel: viewModel),
-        SizedBox(height: spacing.lg),
-        DifficultyPicker(viewModel: viewModel),
-        SizedBox(height: spacing.lg),
-        AmountPicker(viewModel: viewModel),
-        SizedBox(height: spacing.md),
+        // A question pack brings its own questions.
+        if (viewModel.packId == null) ...<Widget>[
+          CategoryPicker(viewModel: viewModel),
+          SizedBox(height: spacing.lg),
+          DifficultyPicker(viewModel: viewModel),
+          SizedBox(height: spacing.lg),
+          AmountPicker(viewModel: viewModel),
+          SizedBox(height: spacing.md),
+        ],
         PlayersPicker(viewModel: viewModel),
         SizedBox(height: spacing.lg),
         StartGameButton(
@@ -102,11 +105,13 @@ class _WideLayout extends StatelessWidget {
           child: ListView(
             padding: EdgeInsets.all(spacing.lg),
             children: <Widget>[
-              CategoryPicker(viewModel: viewModel),
-              SizedBox(height: spacing.lg),
-              DifficultyPicker(viewModel: viewModel),
-              SizedBox(height: spacing.lg),
-              AmountPicker(viewModel: viewModel),
+              if (viewModel.packId == null) ...<Widget>[
+                CategoryPicker(viewModel: viewModel),
+                SizedBox(height: spacing.lg),
+                DifficultyPicker(viewModel: viewModel),
+                SizedBox(height: spacing.lg),
+                AmountPicker(viewModel: viewModel),
+              ],
             ],
           ),
         ),
