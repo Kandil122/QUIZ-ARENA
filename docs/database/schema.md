@@ -125,6 +125,8 @@ erDiagram
         TEXT status "pending, uploaded, failed"
         INTEGER last_attempt_at "nullable"
         TEXT last_error "nullable"
+        TEXT kind "v2: score, challenge_attempt"
+        TEXT payload "v2: JSON, nullable"
     }
 
     categories ||--o{ cached_questions : "caches (CASCADE)"
@@ -246,6 +248,10 @@ One row per question per player. The question is **snapshotted** (text, options,
 ### 3.8 `pending_scores`
 The offline upload queue. `score_id` is created **once** at match end; Firestore writes `scores/{scoreId}` in a transaction, so a retried upload is counted once (workflow 5.4).
 
+Since schema v2 (C-11) one queue carries two kinds of row:
+* `kind = 'score'`: a finished game, uploaded with D's `submitScore` (idempotent on `score_id`).
+* `kind = 'challenge_attempt'`: a friend challenge finished offline. `score_id` holds the **attemptId** (created once at finish), `mode` is `challenge` and `payload` is `{"challengeId": "...", "timeTakenMs": 12345}`. Uploaded with D's `submitAttempt`, which accepts the same attemptId again as a retry and refuses a different one.
+
 | Column | Type | Null | Default | Notes |
 |---|---|---|---|---|
 | id | INTEGER | no | auto | **PK** AUTOINCREMENT (also gives FIFO flush order) |
@@ -264,7 +270,9 @@ The offline upload queue. `score_id` is created **once** at match end; Firestore
 | attempts | INTEGER | no | 0 | incremented on every upload try |
 | status | TEXT | no | `pending` | `pending` / `uploaded` / `failed` |
 | last_attempt_at | INTEGER | yes | | |
-| last_error | TEXT | yes | | last `AppException.message`, for debugging |
+| last_error | TEXT | yes | | last `AppException.message`, for debugging. `Rejected: ...` when the server refused a challenge attempt for good (status is then `uploaded`) |
+| kind | TEXT | no | `score` | v2. `score` / `challenge_attempt` |
+| payload | TEXT | yes | | v2. JSON with the fields a kind needs beyond the shared columns; null for a score |
 
 ## 4. Relations and foreign keys
 
@@ -427,6 +435,16 @@ CREATE INDEX        idx_pending_scores_uid             ON pending_scores (uid);
 PRAGMA user_version = 1;
 ```
 
+### 5.1 Migration v2 (C-11)
+`lib/data/local/migrations/migration_v2.dart`. Runs after v1 on a fresh install and alone on an upgrade from v1; existing rows become `kind = 'score'`.
+
+```sql
+ALTER TABLE pending_scores ADD COLUMN kind TEXT NOT NULL DEFAULT 'score'
+  CHECK (kind IN ('score', 'challenge_attempt'));
+ALTER TABLE pending_scores ADD COLUMN payload TEXT;
+PRAGMA user_version = 2;
+```
+
 ## 6. Indexes and the queries they serve
 
 | Index | Columns | Query it serves (owner) |
@@ -446,7 +464,7 @@ Implicit indexes: every PK, `question_packs.share_code` (UNIQUE), `pack_question
 
 Models live in `lib/domain/models/`. Each has `fromMap`/`toMap` (DB) and, where it crosses the network, `fromJson`/`toJson`. Booleans map from 0/1, `DateTime` from epoch ms (UTC), enums by `name`.
 
-**Enums:** `GameMode { solo, passAndPlay, challenge, pack, daily }` · `QuestionSource { api, pack }` · `PendingScoreStatus { pending, uploaded, failed }`
+**Enums:** `GameMode { solo, passAndPlay, challenge, pack, daily }` · `QuestionSource { api, pack }` · `PendingScoreStatus { pending, uploaded, failed }` · `PendingScoreKind { score, challengeAttempt }` (v2)
 
 ### `Player` (C) → `players`
 | Field | Dart type | Column |
@@ -558,6 +576,10 @@ Models live in `lib/domain/models/`. Each has `fromMap`/`toMap` (DB) and, where 
 | status | `PendingScoreStatus` | status |
 | lastAttemptAt | `DateTime?` | last_attempt_at |
 | lastError | `String?` | last_error |
+| kind | `PendingScoreKind` | kind (`score` / `challenge_attempt`) |
+| payload | `Map<String, Object?>` | payload (JSON text) |
+
+`PendingScore.challengeAttempt(attemptId:, challengeId:, result:, weekId:)` builds an attempt row; `challengeId` and `toGameResult()` read it back for the upload.
 
 `toJson()` gives the fields of D's `scores/{scoreId}` document (`scoreId`, `uid`, `nickname`, `matchId`, `mode`, `points`, `correct`, `total`, `categoryId`, `difficulty`, `weekId`, `playedAt` = `createdAt`); D adds the server `createdAt`.
 

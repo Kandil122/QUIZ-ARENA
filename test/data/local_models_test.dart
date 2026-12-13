@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:quiz_arena/data/repositories/fake_local_data.dart';
 import 'package:quiz_arena/domain/models/game_mode.dart';
+import 'package:quiz_arena/domain/models/game_result.dart';
 import 'package:quiz_arena/domain/models/match.dart';
 import 'package:quiz_arena/domain/models/match_answer.dart';
 import 'package:quiz_arena/domain/models/pending_score.dart';
@@ -62,6 +63,8 @@ void main() {
         'status',
         'last_attempt_at',
         'last_error',
+        'kind',
+        'payload',
       ]);
     });
 
@@ -110,6 +113,37 @@ void main() {
         lastError: 'offline',
       );
       expect(PendingScore.fromMap(score.toMap()), score);
+    });
+
+    test('PendingScore challenge attempt keeps its payload', () {
+      final attempt = PendingScore.challengeAttempt(
+        attemptId: 'attempt-1',
+        challengeId: 'ch-1',
+        weekId: '2026-W50',
+        result: GameResult(
+          uid: 'fake-uid-1',
+          nickname: 'Moaz',
+          points: 70,
+          correct: 7,
+          total: 10,
+          timeTakenMs: 42000,
+          completedAt: DateTime.utc(2026, 12, 7, 10),
+        ),
+      );
+      final row = attempt.toMap();
+      expect(row['kind'], 'challenge_attempt');
+      expect(PendingScore.fromMap(row), attempt);
+      expect(attempt.challengeId, 'ch-1');
+      expect(attempt.toGameResult().timeTakenMs, 42000);
+    });
+
+    test('a version 1 row without kind reads as a score', () {
+      final row = buildFakePendingScore().toMap()
+        ..remove('kind')
+        ..remove('payload');
+      final score = PendingScore.fromMap(row);
+      expect(score.kind, PendingScoreKind.score);
+      expect(score.payload, isEmpty);
     });
 
     test('QuestionPack with its questions', () {

@@ -86,7 +86,7 @@ void main() {
   late MatchRepositoryImpl repository;
 
   setUp(() async {
-    // In-memory database: every test starts from an empty schema v1.
+    // In-memory database: every test starts from an empty schema.
     appDatabase = AppDatabase(factory: databaseFactoryFfi);
     db = await appDatabase.database;
     repository = MatchRepositoryImpl(appDatabase);
@@ -239,6 +239,28 @@ void main() {
         expect(await count('match_answers'), 1);
       },
     );
+
+    test('onPendingScoreSaved runs after a save that queued a score', () async {
+      final saved = <String>[];
+      final hooked = MatchRepositoryImpl(
+        appDatabase,
+        onPendingScoreSaved: (score) => saved.add(score.scoreId),
+      );
+      final m = match('m-hook');
+      await hooked.saveMatch(
+        m,
+        [answer('m-hook', 0), answer('m-hook', 1)],
+        players: [owner],
+        pendingScore: scoreFor(m),
+      );
+      await hooked.saveMatch(
+        match('m-no-score'),
+        [answer('m-no-score', 0), answer('m-no-score', 1)],
+        players: [owner],
+      );
+
+      expect(saved, [scoreFor(m).scoreId]);
+    });
 
     test('a score_id that is already queued is not queued twice', () async {
       final first = match('m1');

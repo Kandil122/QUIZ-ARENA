@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:quiz_arena/data/local/app_database.dart';
+import 'package:quiz_arena/data/local/migrations/migration_v1.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 void main() {
@@ -51,7 +52,7 @@ void main() {
       });
     });
 
-    test('sets user_version to 1', () async {
+    test('sets user_version to the latest version', () async {
       final rows = await db.rawQuery('PRAGMA user_version');
       expect(rows.single.values.single, AppDatabase.version);
     });
@@ -235,4 +236,65 @@ void main() {
       expect(fk.single.values.single, 1);
     },
   );
+
+  group('migration v2 (C-11)', () {
+    test('a fresh install has kind and payload on pending_scores', () async {
+      final columns = await db.rawQuery('PRAGMA table_info(pending_scores)');
+      final byName = {for (final c in columns) c['name']! as String: c};
+      expect(byName['kind']!['dflt_value'], "'score'");
+      expect(byName['kind']!['notnull'], 1);
+      expect(byName['payload']!['notnull'], 0);
+    });
+
+    test(
+      'an upgrade from version 1 keeps queued scores as kind score',
+      () async {
+        final dir = await Directory.systemTemp.createTemp('quiz_arena_v1_');
+        addTearDown(() => dir.delete(recursive: true));
+        final path = p.join(dir.path, AppDatabase.fileName);
+
+        final v1 = await databaseFactoryFfi.openDatabase(
+          path,
+          options: OpenDatabaseOptions(
+            version: 1,
+            onCreate: (db, _) async {
+              for (final statement in migrationV1) {
+                await db.execute(statement);
+              }
+            },
+          ),
+        );
+        await v1.insert('players', {
+          'id': 'uid-1',
+          'nickname': 'Moaz',
+          'created_at': 0,
+        });
+        await v1.insert('pending_scores', {
+          'score_id': 's-1',
+          'uid': 'uid-1',
+          'nickname': 'Moaz',
+          'mode': 'solo',
+          'points': 10,
+          'correct': 1,
+          'total': 1,
+          'week_id': '2026-W50',
+          'created_at': 0,
+        });
+        await v1.close();
+
+        final upgraded = AppDatabase(factory: databaseFactoryFfi, path: path);
+        addTearDown(upgraded.close);
+        final db2 = await upgraded.database;
+
+        expect(await db2.getVersion(), 2);
+        final row = (await db2.query('pending_scores')).single;
+        expect(row['kind'], 'score');
+        expect(row['payload'], isNull);
+        expect(
+          () => db2.update('pending_scores', {'kind': 'gift'}),
+          throwsA(isA<DatabaseException>()),
+        );
+      },
+    );
+  });
 }

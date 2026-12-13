@@ -3,10 +3,10 @@ import 'dart:async';
 import '../../core/errors/app_exception.dart';
 import '../../domain/models/pending_score.dart';
 import '../../domain/repositories/pending_score_queue.dart';
+import '../sync/pending_uploader.dart';
 
-/// Uploads one score. The real queue calls D's
-/// `LeaderboardRepository.submitScore`.
-typedef ScoreUploader = Future<void> Function(PendingScore score);
+/// Uploads one queued row. The real queue uses `RemotePendingUploader`.
+typedef ScoreUploader = PendingUploader;
 
 /// In-memory [PendingScoreQueue].
 ///
@@ -80,12 +80,24 @@ class FakePendingScoreQueue implements PendingScoreQueue {
       try {
         await _uploader(tried);
       } on Object catch (error) {
+        final message = AppException.fromError(error).message;
+        final failure = classifyUploadFailure(tried, error);
+        if (failure == UploadFailure.rejected) {
+          _scores[score.scoreId] = tried.copyWith(
+            status: PendingScoreStatus.uploaded,
+            lastError: 'Rejected: $message',
+          );
+          _emitCount();
+          continue;
+        }
         _scores[score.scoreId] = tried.copyWith(
           status: PendingScoreStatus.failed,
-          lastError: AppException.fromError(error).message,
+          lastError: message,
         );
-        // Keep the order: later scores wait for the next flush.
-        break;
+        // Lost connection: keep the order, later rows wait for the next
+        // flush. Any other error only holds back this row.
+        if (failure == UploadFailure.retryLater) break;
+        continue;
       }
       await markUploaded(score.scoreId);
       uploaded++;

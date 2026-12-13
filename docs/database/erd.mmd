@@ -98,6 +98,8 @@ erDiagram
         TEXT status "pending, uploaded, failed"
         INTEGER last_attempt_at "nullable"
         TEXT last_error "nullable"
+        TEXT kind "v2: score, challenge_attempt"
+        TEXT payload "v2: JSON, nullable"
     }
 
     categories ||--o{ cached_questions : "caches (CASCADE)"
