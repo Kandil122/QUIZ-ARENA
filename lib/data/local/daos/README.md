@@ -2,7 +2,7 @@
 
 **Owner:** C
 
-One DAO per table group. Each DAO takes the `Database` from `AppDatabase`; the C-07 DAOs take any `DatabaseExecutor`, so a repository can use them inside one transaction.
+One DAO per table group. Table DAOs take any `DatabaseExecutor` (the database or a transaction), so a repository can use several inside one transaction. `QuestionCacheDaoImpl` and the repositories take `AppDatabase` and work through `AppDatabase.run`, so they keep working after the database is closed in the background (C-10).
 
 - `player_dao.dart`: `players`
 - `category_dao.dart`: `categories`

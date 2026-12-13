@@ -3,6 +3,7 @@ import 'package:sqflite_sqlcipher/sqlite_api.dart';
 import '../../../domain/models/category.dart';
 import '../../../domain/models/question.dart';
 import '../../../domain/repositories/question_cache_dao.dart';
+import '../app_database.dart';
 import 'category_dao.dart';
 import 'storage_guard.dart';
 
@@ -21,14 +22,19 @@ import 'storage_guard.dart';
 /// * [takeUnused] runs in one transaction, so two games started at the same
 ///   time can never be handed the same question.
 /// * SQLite errors are thrown as `Storage` exceptions.
+/// * Every call goes through [AppDatabase.run], so it keeps working after
+///   the database was closed in the background and opened again (C-10).
 class QuestionCacheDaoImpl implements QuestionCacheDao {
-  QuestionCacheDaoImpl(this._db, {DateTime Function()? clock})
-    : _clock = clock ?? DateTime.now,
-      _categories = CategoryDao(_db, clock: clock);
+  QuestionCacheDaoImpl(this._appDatabase, {DateTime Function()? clock})
+    : _clockOverride = clock,
+      _clock = clock ?? DateTime.now;
 
-  final Database _db;
+  final AppDatabase _appDatabase;
+  final DateTime Function()? _clockOverride;
   final DateTime Function() _clock;
-  final CategoryDao _categories;
+
+  Future<T> _guarded<T>(Future<T> Function(Database db) body) =>
+      guardStorage(() => _appDatabase.run(body));
 
   static const String table = 'cached_questions';
 
@@ -50,10 +56,10 @@ ON CONFLICT(id) DO UPDATE SET
 
   @override
   Future<void> upsertQuestions(List<Question> questions) =>
-      guardStorage(() async {
+      _guarded((db) async {
         if (questions.isEmpty) return;
         final now = _clock().millisecondsSinceEpoch;
-        final batch = _db.batch();
+        final batch = db.batch();
         for (final question in questions) {
           if (question.options.length != 4) {
             throw ArgumentError.value(
@@ -80,11 +86,11 @@ ON CONFLICT(id) DO UPDATE SET
     required int count,
     int? categoryId,
     String? difficulty,
-  }) => guardStorage(() async {
+  }) => _guarded((db) async {
     if (count <= 0) return const <Question>[];
     final filter = _Filter(categoryId: categoryId, difficulty: difficulty);
 
-    return _db.transaction((txn) async {
+    return db.transaction((txn) async {
       final taken = await _select(txn, filter, unusedOnly: true, limit: count);
 
       if (taken.length < count) {
@@ -125,9 +131,9 @@ ON CONFLICT(id) DO UPDATE SET
 
   @override
   Future<int> countAvailable({int? categoryId, String? difficulty}) =>
-      guardStorage(() async {
+      _guarded((db) async {
         final filter = _Filter(categoryId: categoryId, difficulty: difficulty);
-        final rows = await _db.rawQuery(
+        final rows = await db.rawQuery(
           'SELECT COUNT(*) AS n FROM $table'
           '${filter.where == null ? '' : ' WHERE ${filter.where}'}',
           filter.args,
@@ -138,9 +144,9 @@ ON CONFLICT(id) DO UPDATE SET
   /// How many matching questions have not been served in the current round.
   /// Not part of [QuestionCacheDao]; useful for C-09 and debugging.
   Future<int> countUnused({int? categoryId, String? difficulty}) =>
-      guardStorage(() async {
+      _guarded((db) async {
         final filter = _Filter(categoryId: categoryId, difficulty: difficulty);
-        final rows = await _db.rawQuery(
+        final rows = await db.rawQuery(
           'SELECT COUNT(*) AS n FROM $table WHERE '
           '${filter.and('used = 0')}',
           filter.args,
@@ -149,9 +155,9 @@ ON CONFLICT(id) DO UPDATE SET
       });
 
   @override
-  Future<void> resetUsed({int? categoryId}) => guardStorage(() async {
+  Future<void> resetUsed({int? categoryId}) => _guarded((db) async {
     final filter = _Filter(categoryId: categoryId);
-    await _db.update(
+    await db.update(
       table,
       <String, Object?>{'used': 0},
       where: filter.where,
@@ -160,11 +166,13 @@ ON CONFLICT(id) DO UPDATE SET
   });
 
   @override
-  Future<void> upsertCategories(List<Category> categories) =>
-      _categories.upsertAll(categories);
+  Future<void> upsertCategories(List<Category> categories) => _guarded(
+    (db) => CategoryDao(db, clock: _clockOverride).upsertAll(categories),
+  );
 
   @override
-  Future<List<Category>> getCategories() => _categories.getAll();
+  Future<List<Category>> getCategories() =>
+      _guarded((db) => CategoryDao(db).getAll());
 
   Future<List<Question>> _select(
     DatabaseExecutor db,

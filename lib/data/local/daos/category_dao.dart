@@ -11,7 +11,7 @@ class CategoryDao {
   CategoryDao(this._db, {DateTime Function()? clock})
     : _clock = clock ?? DateTime.now;
 
-  final Database _db;
+  final DatabaseExecutor _db;
   final DateTime Function() _clock;
 
   static const String table = 'categories';
