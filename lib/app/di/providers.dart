@@ -66,17 +66,17 @@ List<SingleChildWidget> buildAppProviders(
       bindings: config.coreBindings,
       envConfig: envConfig,
     ),
-    ...gameProviders(
-      useFakes: config.useGameFakes,
-      bindings: config.gameBindings,
+    ...socialProviders(
+      useFakes: config.useSocialFakes,
+      bindings: config.socialBindings,
     ),
     ...dataProviders(
       useFakes: config.useDataFakes,
       bindings: config.dataBindings,
     ),
-    ...socialProviders(
-      useFakes: config.useSocialFakes,
-      bindings: config.socialBindings,
+    ...gameProviders(
+      useFakes: config.useGameFakes,
+      bindings: config.gameBindings,
     ),
   ];
 }

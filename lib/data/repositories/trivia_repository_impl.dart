@@ -6,7 +6,11 @@ import '../../domain/repositories/trivia_repository.dart';
 import '../remote/trivia/trivia_api.dart';
 
 class TriviaRepositoryImpl implements TriviaRepository {
-  TriviaRepositoryImpl({required this._api, required this._cache});
+  TriviaRepositoryImpl({
+    required TriviaApi api,
+    required QuestionCacheDao cache,
+  }) : _api = api, // ignore: prefer_initializing_formals
+       _cache = cache; // ignore: prefer_initializing_formals
 
   static const String _emptyOfflineQuestionsMessage =
       'No questions are saved for offline play. Connect to the internet to '

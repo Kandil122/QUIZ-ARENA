@@ -394,8 +394,17 @@ class GameViewModel extends ChangeNotifier {
       PendingScore? pendingScore;
       if (canCompete && config.mode.countsForLeaderboard) {
         var nickname = owner.name;
-        final profile = await _profiles.getProfile(ownerId);
-        if (profile != null) nickname = profile.nickname;
+        try {
+          final profile = await _profiles.getProfile(ownerId);
+          if (profile != null && profile.nickname.trim().isNotEmpty) {
+            nickname = profile.nickname;
+          }
+        } on AppException catch (error) {
+          debugPrint(
+            'GameViewModel: profile lookup failed; using the local player '
+            'name for the pending score: ${error.message}',
+          );
+        }
         // Created only once, so a retry never makes a second score.
         final scoreId = _scoreId ?? const Uuid().v4();
         _scoreId = scoreId;
