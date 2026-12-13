@@ -75,6 +75,13 @@ class FakeQuestionCacheDao implements QuestionCacheDao {
   }
 
   @override
+  Future<void> resetUsed() async {
+    for (final row in _questions.values) {
+      row.used = false;
+    }
+  }
+
+  @override
   Future<int> countAvailable({int? categoryId, String? difficulty}) async {
     return _questions.values
         .where(
