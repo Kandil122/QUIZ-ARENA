@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/connectivity/connectivity_service.dart';
 import '../../core/responsive/responsive_layout.dart';
 import '../../core/theme/theme_extensions.dart';
+import '../../domain/repositories/pending_score_queue.dart';
 import '../../features/home/home_screen.dart';
 import '../../features/settings/settings_tab.dart';
 import '../../features/settings/settings_view_model.dart';
@@ -19,6 +21,8 @@ List<GoRoute> coreRoutes({
     name: 'home',
     builder: (context, state) => HomeScreen(
       showChallenges: !context.watch<PlayerSession>().isGuest,
+      connectivityService: context.read<ConnectivityService>(),
+      pendingScoreCount: context.read<PendingScoreQueue>().watchPendingCount(),
       onToggleTheme: onToggleTheme,
       onOpenSettings: () => context.push(RouteNames.settings),
       onSelectMode: (mode) =>

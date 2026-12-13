@@ -10,9 +10,12 @@ import 'package:quiz_arena/app/router/app_router.dart';
 import 'package:quiz_arena/app/router/route_names.dart';
 import 'package:quiz_arena/core/settings/settings_repository.dart';
 import 'package:quiz_arena/core/theme/app_theme.dart';
+import 'package:quiz_arena/data/repositories/fake_pending_score_queue.dart';
 import 'package:quiz_arena/data/repositories/fake_trivia_repository.dart';
+import 'package:quiz_arena/domain/repositories/pending_score_queue.dart';
 import 'package:quiz_arena/domain/repositories/trivia_repository.dart';
 import 'package:quiz_arena/features/game_setup/game_setup_screen.dart';
+import 'package:quiz_arena/features/home/home_screen.dart';
 import 'package:quiz_arena/features/leaderboard_profile/leaderboard_view.dart';
 import 'package:quiz_arena/features/leaderboard_profile/profile_view.dart';
 import 'package:quiz_arena/features/settings/settings_view_model.dart';
@@ -39,8 +42,17 @@ void main() {
     expect(find.text('Question packs'), findsOneWidget);
     expect(find.text('Leaderboard'), findsOneWidget);
     expect(find.text('Profile'), findsOneWidget);
+    expect(find.byTooltip('1 score waiting to upload'), findsOneWidget);
     expect(find.byTooltip('Settings'), findsOneWidget);
     expect(find.byTooltip('Profile'), findsOneWidget);
+
+    final queue = Provider.of<PendingScoreQueue>(
+      tester.element(find.byType(HomeScreen)),
+      listen: false,
+    ) as FakePendingScoreQueue;
+    await queue.markUploaded('fake-score-2');
+    await tester.pump();
+    expect(find.byTooltip('0 scores waiting to upload'), findsOneWidget);
   });
 
   testWidgets('header buttons open destinations with back navigation', (
