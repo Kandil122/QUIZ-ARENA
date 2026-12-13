@@ -23,10 +23,16 @@ import '../local/daos/storage_guard.dart';
 /// * Every call goes through [AppDatabase.run], so a background close
 ///   (C-10) waits for a save in progress instead of cutting it off.
 /// * Errors are thrown as `Validation`, `Conflict` or `Storage`.
+/// * [onPendingScoreSaved] runs after a save that queued a pending score
+///   has committed (C-11): DI wires it to refresh the Home badge count and
+///   to `SyncService.onMatchSaved`.
 class MatchRepositoryImpl implements MatchRepository {
-  MatchRepositoryImpl(this._appDatabase);
+  MatchRepositoryImpl(this._appDatabase, {this.onPendingScoreSaved});
 
   final AppDatabase _appDatabase;
+
+  /// Called after the transaction that queued [PendingScore] committed.
+  final void Function(PendingScore score)? onPendingScoreSaved;
 
   @override
   Future<void> saveMatch(
@@ -61,6 +67,7 @@ class MatchRepositoryImpl implements MatchRepository {
         }),
       ),
     );
+    if (pendingScore != null) onPendingScoreSaved?.call(pendingScore);
   }
 
   @override
