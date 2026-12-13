@@ -1,9 +1,27 @@
 /// A trivia category, for example "Geography".
 ///
-/// The field list follows the team contract (section 3.4): id, name and an
-/// optional question count. Decoding from the API is added by Member A (A-10).
+/// Includes an optional question count and decodes url3986 API names.
 class Category {
   const Category({required this.id, required this.name, this.questionCount});
+
+  factory Category.fromJson(Map<String, dynamic> json) {
+    final id = json['id'];
+    final name = json['name'];
+    final questionCount = json['question_count'];
+
+    if (id is! int || name is! String) {
+      throw const FormatException('Invalid trivia category.');
+    }
+    if (questionCount != null && questionCount is! int) {
+      throw const FormatException('Invalid trivia category question count.');
+    }
+
+    return Category(
+      id: id,
+      name: Uri.decodeComponent(name),
+      questionCount: questionCount is int ? questionCount : null,
+    );
+  }
 
   final int id;
   final String name;

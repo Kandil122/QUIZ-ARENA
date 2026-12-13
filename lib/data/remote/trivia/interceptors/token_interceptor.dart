@@ -34,6 +34,11 @@ class TokenInterceptor extends Interceptor {
     RequestOptions options,
     RequestInterceptorHandler handler,
   ) async {
+    if (!_isQuestionRequest(options)) {
+      handler.next(options);
+      return;
+    }
+
     final token = await store.getToken();
     if (token != null && token.isNotEmpty) {
       options.queryParameters = <String, dynamic>{
@@ -49,6 +54,11 @@ class TokenInterceptor extends Interceptor {
     Response<dynamic> response,
     ResponseInterceptorHandler handler,
   ) async {
+    if (!_isQuestionRequest(response.requestOptions)) {
+      handler.next(response);
+      return;
+    }
+
     final code = _responseCode(response.data);
     if ((code != 3 && code != 4) ||
         response.requestOptions.extra[_retryKey] == true) {
@@ -130,4 +140,7 @@ class TokenInterceptor extends Interceptor {
     }
     return null;
   }
+
+  bool _isQuestionRequest(RequestOptions options) =>
+      options.uri.path.endsWith('/api.php');
 }

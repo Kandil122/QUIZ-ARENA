@@ -19,7 +19,8 @@ class RetryInterceptor extends Interceptor {
     Response<dynamic> response,
     ResponseInterceptorHandler handler,
   ) async {
-    if (_responseCode(response.data) != 5 ||
+    if (!response.requestOptions.uri.path.endsWith('/api.php') ||
+        _responseCode(response.data) != 5 ||
         !_canRetry(response.requestOptions)) {
       handler.next(response);
       return;

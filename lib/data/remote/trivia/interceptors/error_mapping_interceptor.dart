@@ -8,7 +8,9 @@ class ErrorMappingInterceptor extends Interceptor {
     Response<dynamic> response,
     ResponseInterceptorHandler handler,
   ) {
-    final exception = _exceptionForCode(_responseCode(response.data));
+    final exception = response.requestOptions.uri.path.endsWith('/api.php')
+        ? _exceptionForCode(_responseCode(response.data))
+        : null;
     if (exception == null) {
       handler.next(response);
       return;
