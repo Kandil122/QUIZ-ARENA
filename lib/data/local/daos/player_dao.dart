@@ -8,10 +8,13 @@ import 'storage_guard.dart';
 /// Upserts use `INSERT ... ON CONFLICT(id) DO UPDATE`, never
 /// `INSERT OR REPLACE`: a REPLACE deletes the old row first, which would
 /// cascade-delete the player's match history.
+///
+/// Takes a [DatabaseExecutor], so `MatchRepositoryImpl` can save the
+/// players inside the `saveMatch` transaction.
 class PlayerDao {
   PlayerDao(this._db);
 
-  final Database _db;
+  final DatabaseExecutor _db;
 
   static const String table = 'players';
 

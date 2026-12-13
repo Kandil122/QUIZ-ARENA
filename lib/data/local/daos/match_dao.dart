@@ -66,32 +66,42 @@ class MatchDao {
   /// Every player's totals in match [matchId], built from `match_answers`,
   /// in the order the players first appear in the answers (the owner first
   /// when C-08 saves them that way).
-  Future<List<MatchPlayerScore>> playerScores(String matchId) =>
-      guardStorage(() async {
-        final rows = await _db.rawQuery(
-          '''
-SELECT a.player_id            AS player_id,
+  Future<List<MatchPlayerScore>> playerScores(String matchId) async =>
+      (await playerScoresFor(<String>[matchId]))[matchId]!;
+
+  /// [playerScores] for several matches in one query, keyed by match id.
+  /// Every id in [matchIds] is a key; a match without answers maps to an
+  /// empty list. Used to fill a history page without one query per match.
+  Future<Map<String, List<MatchPlayerScore>>> playerScoresFor(
+    List<String> matchIds,
+  ) => guardStorage(() async {
+    final scores = <String, List<MatchPlayerScore>>{
+      for (final id in matchIds) id: <MatchPlayerScore>[],
+    };
+    if (matchIds.isEmpty) return scores;
+    final rows = await _db.rawQuery('''
+SELECT a.match_id             AS match_id,
+       a.player_id            AS player_id,
        p.nickname             AS nickname,
        SUM(a.points)          AS points,
        SUM(a.is_correct)      AS correct
 FROM match_answers a
 JOIN players p ON p.id = a.player_id
-WHERE a.match_id = ?
-GROUP BY a.player_id
-ORDER BY MIN(a.id)''',
-          <Object>[matchId],
-        );
-        return rows
-            .map(
-              (row) => MatchPlayerScore(
-                playerId: row['player_id']! as String,
-                nickname: row['nickname']! as String,
-                points: row['points']! as int,
-                correct: row['correct']! as int,
-              ),
-            )
-            .toList();
-      });
+WHERE a.match_id IN (${List.filled(matchIds.length, '?').join(', ')})
+GROUP BY a.match_id, a.player_id
+ORDER BY a.match_id, MIN(a.id)''', matchIds);
+    for (final row in rows) {
+      scores[row['match_id']! as String]!.add(
+        MatchPlayerScore(
+          playerId: row['player_id']! as String,
+          nickname: row['nickname']! as String,
+          points: row['points']! as int,
+          correct: row['correct']! as int,
+        ),
+      );
+    }
+    return scores;
+  });
 
   /// Deletes match [id] and, by cascade, its answers. Returns whether a row
   /// was removed.
