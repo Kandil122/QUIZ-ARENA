@@ -2,18 +2,21 @@ import 'package:flutter/widgets.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../core/errors/app_exception.dart';
+import '../../core/validation/pack_validators.dart';
 import '../../domain/models/question_pack.dart';
 import '../../domain/repositories/pack_repository.dart';
 
+export '../../core/validation/pack_validators.dart' show optionLabel;
+
 enum PackEditorStatus { loading, ready, notFound, error }
 
-/// Limits on what a player can type. C-12 adds the full validation rules.
+/// Limits on what a player can type, taken from [PackValidators].
 abstract final class PackEditorLimits {
-  static const int titleLength = 60;
-  static const int descriptionLength = 200;
-  static const int questionLength = 200;
-  static const int optionLength = 80;
-  static const int maxQuestions = 50;
+  static const int titleLength = PackValidators.titleMaxLength;
+  static const int descriptionLength = PackValidators.descriptionMaxLength;
+  static const int questionLength = PackValidators.questionMaxLength;
+  static const int optionLength = PackValidators.optionMaxLength;
+  static const int maxQuestions = PackValidators.maxQuestions;
 }
 
 /// One question while it is being edited. Its text lives in controllers so
@@ -43,7 +46,7 @@ class QuestionDraft {
     correctIndex: question.correctIndex,
   );
 
-  static const int optionCount = 4;
+  static const int optionCount = PackValidators.optionCount;
 
   final String id;
   final TextEditingController text;
@@ -53,29 +56,28 @@ class QuestionDraft {
   /// Every controller of this question, to rebuild when any text changes.
   Listenable get listenable => Listenable.merge(<Listenable>[text, ...options]);
 
+  List<String> get _optionTexts => <String>[
+    for (final option in options) option.text,
+  ];
+
   /// Error for the question text, or null.
-  String? get textError =>
-      text.text.trim().isEmpty ? 'Write the question.' : null;
+  String? get textError => PackValidators.questionText(text.text);
 
-  /// Error for the option at [index], or null.
-  String? optionError(int index) {
-    final value = options[index].text.trim().toLowerCase();
-    if (value.isEmpty) return 'Fill in this option.';
-    for (var i = 0; i < index; i++) {
-      if (options[i].text.trim().toLowerCase() == value) {
-        return 'Same as option ${optionLabel(i)}.';
-      }
-    }
-    return null;
-  }
+  /// Error for the option at [index], or null. A repeated option names the
+  /// option above it that it repeats.
+  String? optionError(int index) =>
+      PackValidators.optionErrors(_optionTexts)[index];
 
-  bool get hasErrors {
-    if (textError != null) return true;
-    for (var i = 0; i < optionCount; i++) {
-      if (optionError(i) != null) return true;
-    }
-    return false;
-  }
+  /// Error for the correct answer, or null.
+  String? get correctError => PackValidators.correctIndex(correctIndex);
+
+  bool get hasErrors =>
+      PackValidators.question(
+        text: text.text,
+        options: _optionTexts,
+        correctIndex: correctIndex,
+      ) !=
+      null;
 
   PackQuestion toQuestion({required String packId, required int position}) =>
       PackQuestion(
@@ -94,9 +96,6 @@ class QuestionDraft {
     }
   }
 }
-
-/// "A", "B", "C" or "D".
-String optionLabel(int index) => String.fromCharCode(0x41 + index);
 
 /// State of the pack editor. Owner: Member C (C-04).
 ///
@@ -151,16 +150,21 @@ class PackEditorViewModel extends ChangeNotifier {
   bool get isSaving => _saving;
   bool get canAddQuestion => _questions.length < PackEditorLimits.maxQuestions;
 
-  String? get titleError =>
-      title.text.trim().isEmpty ? 'Give the pack a title.' : null;
+  String? get titleError => PackValidators.title(title.text);
 
-  String? get questionsError =>
-      _questions.isEmpty ? 'Add at least one question.' : null;
+  String? get descriptionError => PackValidators.description(description.text);
+
+  String? get questionsError => PackValidators.questionCount(_questions.length);
 
   bool get isValid =>
       titleError == null &&
+      descriptionError == null &&
       questionsError == null &&
       !_questions.any((question) => question.hasErrors);
+
+  /// Whether the pack, as typed now, could be played once saved.
+  bool get isPlayable =>
+      isValid && _questions.length >= PackValidators.minQuestionsToPlay;
 
   /// Loads the pack to edit, or starts a new pack with one empty question.
   /// Safe to call again after an error.
