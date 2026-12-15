@@ -4,9 +4,14 @@ import 'package:provider/provider.dart';
 import 'package:quiz_arena/app/di/data_providers.dart';
 import 'package:quiz_arena/app/di/game_providers.dart';
 import 'package:quiz_arena/app/di/provider_bindings.dart';
+import 'package:quiz_arena/app/session/player_session.dart';
+import 'package:quiz_arena/core/errors/app_exception.dart';
+import 'package:quiz_arena/data/repositories/fake_auth_repository.dart';
 import 'package:quiz_arena/data/repositories/fake_local_data.dart';
+import 'package:quiz_arena/data/repositories/fake_profile_repository.dart';
 import 'package:quiz_arena/data/sync/pending_score_queue_impl.dart';
 import 'package:quiz_arena/data/sync/sync_service.dart';
+import 'package:quiz_arena/domain/models/auth_user.dart';
 import 'package:quiz_arena/domain/repositories/match_repository.dart';
 import 'package:quiz_arena/domain/repositories/pack_repository.dart';
 import 'package:quiz_arena/domain/repositories/pending_score_queue.dart';
@@ -83,5 +88,51 @@ void main() {
 
     expect(fakes.whereType<Provider<TriviaRepository>>(), hasLength(1));
     expect(real.whereType<Provider<TriviaRepository>>(), hasLength(1));
+  });
+
+  group('packAuthorFor (C-13)', () {
+    Future<PlayerSession> sessionFor(AuthUser? user) async {
+      final auth = FakeAuthRepository(signedInAs: user);
+      addTearDown(auth.dispose);
+      final session = PlayerSession(auth);
+      addTearDown(session.dispose);
+      return session;
+    }
+
+    test('a registered player shares under their nickname', () async {
+      final profiles = FakeProfileRepository();
+      await profiles.createProfile(uid: 'u1', nickname: 'Quizzer');
+      final session = await sessionFor(
+        const AuthUser(uid: 'u1', isGuest: false, email: 'a@b.c'),
+      );
+
+      final author = await packAuthorFor(session, profiles);
+
+      expect(author.uid, 'u1');
+      expect(author.nickname, 'Quizzer');
+    });
+
+    test('guests and signed-out players cannot share', () async {
+      final profiles = FakeProfileRepository();
+      final guest = await sessionFor(const AuthUser(uid: 'g', isGuest: true));
+      final signedOut = await sessionFor(null);
+
+      await expectLater(packAuthorFor(guest, profiles), throwsA(isA<Auth>()));
+      await expectLater(
+        packAuthorFor(signedOut, profiles),
+        throwsA(isA<Auth>()),
+      );
+    });
+
+    test('a player without a profile is asked for a nickname', () async {
+      final session = await sessionFor(
+        const AuthUser(uid: 'u2', isGuest: false, email: 'a@b.c'),
+      );
+
+      await expectLater(
+        packAuthorFor(session, FakeProfileRepository()),
+        throwsA(isA<Auth>()),
+      );
+    });
   });
 }
