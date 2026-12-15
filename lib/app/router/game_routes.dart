@@ -19,6 +19,7 @@ import '../../features/question/game_view_model.dart';
 import '../../features/question/question_screen.dart';
 import '../../features/results/results_screen.dart';
 import '../../features/results/results_view_model.dart';
+import '../../services/notifications/reminder_scheduler.dart';
 import '../session/player_session.dart';
 import 'core_routes.dart';
 import 'route_names.dart';
@@ -69,6 +70,9 @@ List<GoRoute> gameRoutes({
       return ChangeNotifierProvider<GameViewModel>(
         create: (context) {
           final session = context.read<PlayerSession>();
+          final reminders = context.read<ReminderScheduler?>();
+          final uid = session.user?.uid;
+          final isGuest = !session.canCompete;
           final viewModel = GameViewModel(
             trivia: context.read<TriviaRepository>(),
             matches: context.read<MatchRepository>(),
@@ -77,6 +81,10 @@ List<GoRoute> gameRoutes({
             config: config,
             ownerId: session.user?.uid ?? _localPlayerId,
             canCompete: session.canCompete,
+            // D-15.3: streak and streak warning after every finished game.
+            onSaved: (_) => unawaited(
+              reminders?.onMatchFinished(uid: uid, isGuest: isGuest),
+            ),
           );
           viewModel.load();
           return viewModel;
