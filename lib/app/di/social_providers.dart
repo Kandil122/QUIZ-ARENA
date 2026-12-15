@@ -11,6 +11,7 @@ import '../../data/repositories/fake_leaderboard_repository.dart';
 import '../../data/repositories/fake_shared_pack_remote.dart';
 import '../../data/repositories/leaderboard_repository_impl.dart';
 import '../../data/repositories/profile_repository_impl.dart';
+import '../../data/repositories/shared_pack_remote_impl.dart';
 import '../../domain/repositories/auth_repository.dart';
 import '../../domain/repositories/challenge_repository.dart';
 import '../../domain/repositories/leaderboard_repository.dart';
@@ -60,6 +61,9 @@ List<SingleChildWidget> _socialReal() => <SingleChildWidget>[
   ),
   Provider<ChallengeRepository>(
     create: (_) => ChallengeRepositoryImpl(FirebaseFirestore.instance),
+  ),
+  Provider<SharedPackRemote>(
+    create: (_) => SharedPackRemoteImpl(FirebaseFirestore.instance),
   ),
   ChangeNotifierProvider<PlayerSession>(
     create: (context) => PlayerSession(context.read<AuthRepository>()),
