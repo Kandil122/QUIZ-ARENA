@@ -1,13 +1,17 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../../domain/models/game_config.dart';
 import '../../domain/models/game_mode.dart';
+import '../../domain/models/match.dart';
 import '../../domain/repositories/match_repository.dart';
 import '../../domain/repositories/pack_repository.dart';
 import '../../domain/repositories/profile_repository.dart';
 import '../../domain/repositories/trivia_repository.dart';
+import '../../features/challenges/widgets/send_challenge_sheet.dart';
 import '../../features/game_setup/game_setup_screen.dart';
 import '../../features/game_setup/game_setup_view_model.dart';
 import '../../features/game_shared/results_link.dart';
@@ -98,7 +102,8 @@ List<GoRoute> gameRoutes({
         },
         child: ResultsScreen(
           onToggleTheme: onToggleTheme,
-          showChallenges: !context.watch<PlayerSession>().isGuest,
+          showChallenges: context.watch<PlayerSession>().canCompete,
+          onChallenge: (match) => unawaited(_sendChallenge(context, match)),
         ),
       );
     },
@@ -121,3 +126,13 @@ List<GoRoute> gameRoutes({
     ),
   ),
 ];
+
+/// D-13: picks a friend and sends them this game's questions.
+Future<void> _sendChallenge(BuildContext context, Match match) async {
+  final messenger = ScaffoldMessenger.of(context);
+  final sent = await showSendChallengeSheet(context, matchId: match.id);
+  if (sent == null) return;
+  messenger.showSnackBar(
+    SnackBar(content: Text('Challenge sent to ${sent.toNickname}.')),
+  );
+}
