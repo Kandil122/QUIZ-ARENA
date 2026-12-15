@@ -1,5 +1,6 @@
 import 'package:sqflite_sqlcipher/sqlite_api.dart';
 
+import '../../../domain/models/game_mode.dart';
 import '../../../domain/models/match.dart';
 import '../../../domain/models/profile_stats.dart';
 import 'storage_guard.dart';
@@ -155,5 +156,28 @@ ORDER BY a.match_id, MIN(a.id)''', matchIds);
       whereArgs: <Object>[id],
     );
     return count > 0;
+  });
+
+  /// Whether [playerId] has a match of [mode] that started in
+  /// [from, to) (C-16: the daily challenge was played today). The
+  /// `player_id` prefix of `idx_matches_player_finished` narrows the scan
+  /// to this player's matches.
+  Future<bool> hasStartedBetween(
+    String playerId,
+    GameMode mode, {
+    required DateTime from,
+    required DateTime to,
+  }) => guardStorage(() async {
+    final rows = await _db.rawQuery(
+      'SELECT 1 FROM $table WHERE player_id = ? AND mode = ? '
+      'AND started_at >= ? AND started_at < ? LIMIT 1',
+      <Object>[
+        playerId,
+        mode.name,
+        from.millisecondsSinceEpoch,
+        to.millisecondsSinceEpoch,
+      ],
+    );
+    return rows.isNotEmpty;
   });
 }

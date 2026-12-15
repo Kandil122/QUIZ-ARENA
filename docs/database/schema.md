@@ -2,9 +2,9 @@
 
 **Owner:** Member C (Local Data & Offline) · **Milestone:** MS1 · **Issue:** #34
 **Engine:** SQLite via `sqflite_sqlcipher` (encrypted in C-10), `sqflite_common_ffi` in-memory for tests
-**Schema version:** 1 (`PRAGMA user_version = 1`)
+**Schema version:** 4 (`PRAGMA user_version = 4`; v2 C-11, v3 C-14, v4 C-16)
 
-This document is the contract for the 8 local tables, their relations and indexes, and the field lists of the local models in `lib/domain/models/`. C-05 creates the database from the SQL in section 5; C-06/C-07 build the DAOs on top of it.
+This document is the contract for the 9 local tables (8 from v1, `daily_challenges` from v4), their relations and indexes, and the field lists of the local models in `lib/domain/models/`. C-05 creates the database from the SQL in section 5; C-06/C-07 build the DAOs on top of it.
 
 ![ERD](erd.png)
 
@@ -274,6 +274,18 @@ Since schema v2 (C-11) one queue carries two kinds of row:
 | kind | TEXT | no | `score` | v2. `score` / `challenge_attempt` |
 | payload | TEXT | yes | | v2. JSON with the fields a kind needs beyond the shared columns; null for a score |
 
+### 3.9 `daily_challenges`
+Since schema v4 (C-16, #123). The local copy of each day's shared daily challenge from Firestore `daily/{yyyy-MM-dd}` (docs/FIRESTORE.md, 2.8), so the set plays offline once it was loaded and a second open costs no Firestore read. A day's set never changes, so a row is written once (`ON CONFLICT(date) DO NOTHING`). Saving a new day removes sets more than 7 days older than it.
+
+| Column | Type | Null | Default | Notes |
+|---|---|---|---|---|
+| date | TEXT | no | | **PK**. Local calendar day `yyyy-MM-dd` (`CHECK` with `GLOB`), same as the Firestore id |
+| questions | TEXT | no | | JSON array of `QuestionCopy` maps, the same shape as in Firestore (already decoded, options in their shared order) |
+| created_by | TEXT | no | | uid of the player who created the set (no FK: usually another player) |
+| saved_at | INTEGER | no | | when this phone stored it |
+
+"Played today" is not stored here: it is a `matches` row with `mode = 'daily'` whose `started_at` is in today's local day (`MatchDao.hasStartedBetween`). A finished daily game is saved and its score queued like any other game (`pending_scores.mode = 'daily'`).
+
 ## 4. Relations and foreign keys
 
 ### 4.1 Foreign keys
@@ -455,6 +467,19 @@ DROP INDEX idx_match_answers_player_id;
 PRAGMA user_version = 3;
 ```
 
+### 5.3 Migration v4 (C-16)
+`lib/data/local/migrations/migration_v4.dart`. Adds the local copy of the daily challenge. No existing table changes.
+
+```sql
+CREATE TABLE daily_challenges (
+  date        TEXT    PRIMARY KEY CHECK (date GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'),
+  questions   TEXT    NOT NULL,
+  created_by  TEXT    NOT NULL,
+  saved_at    INTEGER NOT NULL
+);
+PRAGMA user_version = 4;
+```
+
 ## 6. Indexes and the queries they serve
 
 | Index | Columns | Query it serves (owner) |
@@ -462,7 +487,7 @@ PRAGMA user_version = 3;
 | `idx_cached_questions_category_used` | `cached_questions(category_id, used)` | `takeUnused`: `WHERE category_id = ? AND used = 0 LIMIT ?`, `countAvailable`, and the per-category reset (A-11, C-09) |
 | `idx_match_answers_match_id` | `match_answers(match_id)` | `getMatchDetail`, Results & Review, per-player totals (B-05, C-08) |
 | `idx_match_answers_player_stats` (v3, replaces `idx_match_answers_player_id`) | `match_answers(player_id, skipped, match_id, is_correct, time_taken_ms)` | covering index for `getAccuracyStats` (`WHERE player_id = ? AND skipped = 0`, joined to `matches` by PK) and `getAnswerTimeStats`, plus FK checks on player delete (C-14, D-16) |
-| `idx_matches_player_finished` | `matches(player_id, finished_at)` | `getHistory(playerId, limit)`: `WHERE player_id = ? ORDER BY finished_at DESC LIMIT ?`; `getGamesPerWeek`: one covered range seek `player_id = ? AND finished_at >= ? AND finished_at < ?` per week (C-08, C-14) |
+| `idx_matches_player_finished` | `matches(player_id, finished_at)` | `getHistory(playerId, limit)`: `WHERE player_id = ? ORDER BY finished_at DESC LIMIT ?`; `getGamesPerWeek`: one covered range seek `player_id = ? AND finished_at >= ? AND finished_at < ?` per week; `hasStartedBetween` (daily played today) uses the `player_id` prefix (C-08, C-14, C-16) |
 | `idx_matches_category_id`, `idx_matches_pack_id` | FK columns | `SET NULL` on category/pack delete without a full scan |
 | `idx_pending_scores_status` | `pending_scores(status)` | `pending()`, `flush()`, `watchPendingCount()` (C-11, A-12 badge) |
 | `ux_pending_scores_score_id` | **UNIQUE** `pending_scores(score_id)` | `markUploaded(scoreId)` and a hard guarantee that one match is queued once |

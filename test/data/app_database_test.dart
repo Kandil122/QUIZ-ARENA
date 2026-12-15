@@ -5,6 +5,7 @@ import 'package:path/path.dart' as p;
 import 'package:quiz_arena/data/local/app_database.dart';
 import 'package:quiz_arena/data/local/migrations/migration_v1.dart';
 import 'package:quiz_arena/data/local/migrations/migration_v2.dart';
+import 'package:quiz_arena/data/local/migrations/migration_v3.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 void main() {
@@ -34,7 +35,7 @@ void main() {
       db.rawQuery('PRAGMA foreign_key_list($table)');
 
   group('migration v1 on a fresh install', () {
-    test('creates all 8 tables', () async {
+    test('creates all 9 tables (v4 adds daily_challenges)', () async {
       expect(await namesOf('table'), AppDatabase.tableNames.toSet());
     });
 
@@ -359,7 +360,7 @@ void main() {
         addTearDown(upgraded.close);
         final db3 = await upgraded.database;
 
-        expect(await db3.getVersion(), 3);
+        expect(await db3.getVersion(), AppDatabase.version);
         final indexes = (await db3.rawQuery(
           "SELECT name FROM sqlite_master WHERE type = 'index' "
           "AND tbl_name = 'match_answers' AND name NOT LIKE 'sqlite_%'",
@@ -371,5 +372,61 @@ void main() {
         expect(await db3.query('match_answers'), hasLength(1));
       },
     );
+  });
+
+  group('migration v4 (C-16)', () {
+    test('an upgrade from version 3 adds daily_challenges', () async {
+      final dir = await Directory.systemTemp.createTemp('quiz_arena_v3_');
+      addTearDown(() => dir.delete(recursive: true));
+      final path = p.join(dir.path, AppDatabase.fileName);
+
+      final v3 = await databaseFactoryFfi.openDatabase(
+        path,
+        options: OpenDatabaseOptions(
+          version: 3,
+          onCreate: (db, _) async {
+            for (final statement in <String>[
+              ...migrationV1,
+              ...migrationV2,
+              ...migrationV3,
+            ]) {
+              await db.execute(statement);
+            }
+          },
+        ),
+      );
+      await v3.insert('players', {
+        'id': 'uid-1',
+        'nickname': 'Moaz',
+        'created_at': 0,
+      });
+      await v3.close();
+
+      final upgraded = AppDatabase(factory: databaseFactoryFfi, path: path);
+      addTearDown(upgraded.close);
+      final db4 = await upgraded.database;
+
+      expect(await db4.getVersion(), 4);
+      expect(await db4.query('players'), hasLength(1));
+      await db4.insert('daily_challenges', {
+        'date': '2026-12-15',
+        'questions': '[]',
+        'created_by': 'uid-1',
+        'saved_at': 0,
+      });
+      expect(await db4.query('daily_challenges'), hasLength(1));
+    });
+
+    test('rejects a date that is not yyyy-MM-dd', () async {
+      expect(
+        () => db.insert('daily_challenges', {
+          'date': '15/12/2026',
+          'questions': '[]',
+          'created_by': 'uid-1',
+          'saved_at': 0,
+        }),
+        throwsA(isA<DatabaseException>()),
+      );
+    });
   });
 }

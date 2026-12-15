@@ -78,5 +78,7 @@ List<SingleChildWidget> buildAppProviders(
       useFakes: config.useGameFakes,
       bindings: config.gameBindings,
     ),
+    // C-16: after the game providers, because it reads TriviaRepository.
+    ...dailyChallengeProviders(useFakes: config.useDataFakes),
   ];
 }

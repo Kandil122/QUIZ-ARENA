@@ -16,6 +16,7 @@ import 'package:quiz_arena/features/game_setup/game_setup_screen.dart';
 import 'package:quiz_arena/features/game_shared/results_link.dart';
 import 'package:quiz_arena/features/leaderboard_profile/leaderboard_view.dart';
 import 'package:quiz_arena/features/leaderboard_profile/profile_view.dart';
+import 'package:quiz_arena/features/question/daily_challenge_screen.dart';
 import 'package:quiz_arena/features/question_packs/pack_editor_screen.dart';
 import 'package:quiz_arena/features/settings/settings_view_model.dart';
 import 'package:quiz_arena/services/voice/speech_service.dart';
@@ -99,7 +100,7 @@ void main() {
 
       await say(tester, 'daily challenge');
 
-      expect(find.text('Daily challenge placeholder'), findsOneWidget);
+      expect(find.byType(DailyChallengeScreen), findsOneWidget);
     });
 
     testWidgets('"leaderboard" opens the leaderboards', (tester) async {

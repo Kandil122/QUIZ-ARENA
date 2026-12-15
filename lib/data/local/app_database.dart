@@ -10,6 +10,7 @@ import 'db_key_store.dart';
 import 'migrations/migration_v1.dart';
 import 'migrations/migration_v2.dart';
 import 'migrations/migration_v3.dart';
+import 'migrations/migration_v4.dart';
 
 /// Owner: Member C. Opens the local SQLite database and creates the schema
 /// from docs/database/schema.md (C-05, #38), encrypted with SQLCipher
@@ -38,7 +39,7 @@ class AppDatabase {
   static const String fileName = 'quiz_arena.db';
 
   /// Current schema version (`PRAGMA user_version`).
-  static const int version = 3;
+  static const int version = 4;
 
   /// Statements for each schema version, run in order. To change the schema
   /// later, bump [version] and add `version: migrationVn` here.
@@ -46,9 +47,11 @@ class AppDatabase {
     1: migrationV1,
     2: migrationV2,
     3: migrationV3,
+    4: migrationV4,
   };
 
-  /// The 8 tables created by migration v1 (v2 adds columns, v3 an index).
+  /// The tables: 8 from migration v1 (v2 adds columns, v3 an index) and
+  /// `daily_challenges` from v4.
   static const List<String> tableNames = <String>[
     'players',
     'categories',
@@ -58,6 +61,7 @@ class AppDatabase {
     'matches',
     'match_answers',
     'pending_scores',
+    'daily_challenges',
   ];
 
   /// Factory override for tests; null uses the SQLCipher plugin.

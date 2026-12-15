@@ -51,3 +51,38 @@ Setup: two Android emulators (API 33+) with the same build, both online.
 | 2 | Settings → set the reminder 2 minutes ahead. Leave the app. | "Time for a quiz" appears at that time; tapping it opens the daily challenge. |
 | 3 | Play a game yesterday (set the emulator date), then today before 20:00 do not play. | At 20:00 "Your N-day streak ends tonight"; tapping opens game setup. |
 | 4 | Same as 3 but play a game today before 20:00. | No streak warning today. |
+
+## C: Local Data & Offline
+
+### Daily challenge (C-16 #123)
+
+Automated:
+
+- `test/data/daily_challenge_repository_impl_test.dart` (fake_cloud_firestore
+  + SQLite): the first player creates `daily/{date}`; an existing set is
+  used as it is; **creation race**: two phones that both saw no document
+  end with one stored set and play the same questions; the set plays
+  offline after one load; offline before any load throws `Network`; too
+  few questions creates nothing; a new day gets a new set; only the last
+  week is kept locally; `hasPlayedToday` counts only today's `daily`
+  matches of that player.
+- `test/features/daily_challenge_screen_test.dart`: the route plays the
+  stored set; the finished game is saved with mode `daily`; opening it
+  again the same day shows "You've played today's challenge"; offline
+  before loading shows a friendly message with **Try again**.
+- `firebase/rules-test`: `daily/{date}` is created once and never changed
+  (D-17).
+
+Manual, two emulators on the same day (same build, both online, both
+signed in, the emulators' date and time zone the same):
+
+| # | Emulator | Step | Expected |
+|---|---|---|---|
+| 1 | Firebase console | Delete `daily/{today}` if it exists. | No set for today. |
+| 2 | 1 and 2 | On Home tap **Daily challenge** on both at about the same time. | Both open the first question. Firestore has exactly one `daily/{today}`. |
+| 3 | 1 and 2 | Compare every question and the order of its options. | Identical on both emulators. |
+| 4 | 1 | Play to the end. | Results show 10 questions; Profile history shows a **Daily challenge** game; the score reaches the leaderboard (or the pending badge when offline). |
+| 5 | 1 | Tap **Daily challenge** again. | "You've played today's challenge" with **Back to Home**; no game starts. |
+| 6 | 2 | Leave the challenge without finishing. Turn on airplane mode, open **Daily challenge** again. | The same set opens and plays offline. After finishing, the score is queued and uploads when back online. |
+| 7 | 3 | On a third emulator that has never opened today's challenge, sign in online, then turn on airplane mode and tap **Daily challenge**. | "Connect to the internet once to load today's challenge. After that it plays offline." with **Try again**. |
+| 8 | 1 | Set the emulator date to tomorrow and open **Daily challenge**. | A new set for the new date; playing is allowed again. |

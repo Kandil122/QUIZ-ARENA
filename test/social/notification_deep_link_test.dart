@@ -4,7 +4,6 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'package:quiz_arena/app/di/providers.dart';
 import 'package:quiz_arena/app/router/app_router.dart';
-import 'package:quiz_arena/app/router/core_routes.dart';
 import 'package:quiz_arena/app/session/player_session.dart';
 import 'package:quiz_arena/core/settings/settings_repository.dart';
 import 'package:quiz_arena/core/theme/app_theme.dart';
@@ -15,6 +14,7 @@ import 'package:quiz_arena/domain/repositories/auth_repository.dart';
 import 'package:quiz_arena/features/challenges/challenge_detail_view.dart';
 import 'package:quiz_arena/features/game_setup/game_setup_screen.dart';
 import 'package:quiz_arena/features/home/home_screen.dart';
+import 'package:quiz_arena/features/question/daily_challenge_screen.dart';
 import 'package:quiz_arena/features/settings/settings_view_model.dart';
 import 'package:quiz_arena/features/splash_auth/auth_view.dart';
 import 'package:quiz_arena/services/notifications/fake_notification_gateway.dart';
@@ -108,10 +108,7 @@ void main() {
       gateway.tap('daily_reminder');
       await tester.pumpAndSettle();
 
-      expect(
-        find.widgetWithText(PlaceholderScreen, 'Daily challenge'),
-        findsOne,
-      );
+      expect(find.byType(DailyChallengeScreen), findsOne);
     });
 
     testWidgets('streak warning opens game setup', (tester) async {
@@ -157,10 +154,7 @@ void main() {
     testWidgets('daily reminder opens after splash', (tester) async {
       await pumpApp(tester, launchPayload: 'daily_reminder');
 
-      expect(
-        find.widgetWithText(PlaceholderScreen, 'Daily challenge'),
-        findsOne,
-      );
+      expect(find.byType(DailyChallengeScreen), findsOne);
     });
 
     testWidgets('streak warning opens after splash', (tester) async {
