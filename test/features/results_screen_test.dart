@@ -5,6 +5,7 @@ import 'package:quiz_arena/core/theme/app_theme.dart';
 import 'package:quiz_arena/core/theme/theme_extensions.dart';
 import 'package:quiz_arena/data/repositories/fake_local_data.dart';
 import 'package:quiz_arena/data/repositories/fake_match_repository.dart';
+import 'package:quiz_arena/domain/models/match.dart';
 import 'package:quiz_arena/features/results/results_screen.dart';
 import 'package:quiz_arena/features/results/results_view_model.dart';
 
@@ -24,6 +25,7 @@ Future<void> _pumpResults(
   WidgetTester tester, {
   required ResultsViewModel viewModel,
   ThemeData? theme,
+  ValueChanged<Match>? onChallenge,
 }) async {
   await tester.pumpWidget(
     MaterialApp(
@@ -33,7 +35,7 @@ Future<void> _pumpResults(
           viewModel.load();
           return viewModel;
         },
-        child: const ResultsScreen(),
+        child: ResultsScreen(onChallenge: onChallenge ?? (_) {}),
       ),
     ),
   );
@@ -162,14 +164,28 @@ void main() {
     expect(find.text('Try again'), findsOneWidget);
   });
 
-  testWidgets('challenge button shows a message for now', (tester) async {
+  testWidgets('challenge button passes the shown game on', (tester) async {
     _setSize(tester, _phone);
-    await _pumpResults(tester, viewModel: _buildViewModel('fake-match-1'));
+    Match? challenged;
+    await _pumpResults(
+      tester,
+      viewModel: _buildViewModel('fake-match-1'),
+      onChallenge: (match) => challenged = match,
+    );
 
     await tester.tap(find.text('Challenge a friend'));
     await tester.pump();
 
-    expect(find.text('Challenges come later.'), findsOneWidget);
+    expect(challenged?.id, 'fake-match-1');
+  });
+
+  testWidgets('a pass-and-play game cannot be sent as a challenge', (
+    tester,
+  ) async {
+    _setSize(tester, _phone);
+    await _pumpResults(tester, viewModel: _buildViewModel('fake-match-3'));
+
+    expect(find.text('Challenge a friend'), findsNothing);
   });
 
   for (final entry in <String, ThemeData>{

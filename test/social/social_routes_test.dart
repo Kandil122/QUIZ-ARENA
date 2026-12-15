@@ -13,6 +13,7 @@ import 'package:quiz_arena/data/repositories/fake_auth_repository.dart';
 import 'package:quiz_arena/data/repositories/fake_local_data.dart';
 import 'package:quiz_arena/domain/models/auth_user.dart';
 import 'package:quiz_arena/domain/repositories/auth_repository.dart';
+import 'package:quiz_arena/features/challenges/challenge_detail_view.dart';
 import 'package:quiz_arena/features/leaderboard_profile/leaderboard_view.dart';
 import 'package:quiz_arena/features/leaderboard_profile/profile_view.dart';
 import 'package:quiz_arena/features/settings/settings_view_model.dart';
@@ -179,5 +180,26 @@ void main() {
       findsOneWidget,
     );
     expect(find.byType(AuthView), findsOneWidget);
+  });
+
+  testWidgets('a challenge on the profile opens its detail screen', (
+    tester,
+  ) async {
+    final auth = FakeAuthRepository(
+      signedInAs: const AuthUser(uid: fakeLocalPlayerId, isGuest: false),
+    );
+    addTearDown(auth.dispose);
+    await pumpApp(tester, auth: auth);
+    await tester.pumpAndSettle();
+
+    unawaited(router.push(RouteNames.profilePath()));
+    await tester.pumpAndSettle();
+    await tapKey(tester, 'profile-nav-challenges');
+    final first = find.textContaining('From ');
+    await tester.tap(first.first);
+    await tester.pumpAndSettle();
+
+    expect(find.byType(ChallengeDetailView), findsOneWidget);
+    expect(find.byKey(const Key('challenge-outcome')), findsOneWidget);
   });
 }
