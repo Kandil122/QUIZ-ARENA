@@ -1,3 +1,4 @@
+import '../../core/validation/pack_validators.dart';
 import 'question.dart';
 
 /// A custom question pack. Owner: Member C. Table: `question_packs`, with
@@ -46,7 +47,9 @@ class QuestionPack {
   /// Ordered by [PackQuestion.position].
   final List<PackQuestion> questions;
 
-  bool get isPlayable => questions.length >= minQuestionsToPlay;
+  /// True when the pack has at least [minQuestionsToPlay] questions and
+  /// every one of them passes [PackValidators] (C-12).
+  bool get isPlayable => PackValidators.playable(this) == null;
 
   /// The questions as game [Question]s (`source = pack`).
   List<Question> toQuestions() =>

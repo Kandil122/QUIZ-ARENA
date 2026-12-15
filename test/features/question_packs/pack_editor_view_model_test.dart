@@ -162,4 +162,77 @@ void main() {
     expect(viewModel.isSaving, isFalse);
     expect(viewModel.hasUnsavedChanges, isTrue);
   });
+
+  test('a question with a repeated option cannot be saved', () async {
+    final viewModel = editor();
+    await viewModel.load();
+    viewModel.title.text = 'Planets';
+    _fill(viewModel.questions.single, 'Red planet?', [
+      'Mars',
+      'Venus',
+      ' VENUS ',
+      'Earth',
+    ]);
+
+    expect(viewModel.isValid, isFalse);
+    expect(await viewModel.save(), isNull);
+    expect(viewModel.showErrors, isTrue);
+    expect(viewModel.questions.single.optionError(2), 'Same as option B.');
+    expect(await repository.list(), hasLength(2));
+  });
+
+  test('the selected question jumps to the first invalid one', () async {
+    final viewModel = editor();
+    await viewModel.load();
+    viewModel.title.text = 'Planets';
+    _fill(viewModel.questions.single, 'Q1?', ['A', 'B', 'C', 'D']);
+    viewModel
+      ..addQuestion()
+      ..addQuestion();
+    _fill(viewModel.questions[1], 'Q2?', ['A', 'B', 'C', 'D']);
+    _fill(viewModel.questions[2], '', ['A', 'B', 'C', 'D']);
+    viewModel.select(0);
+
+    expect(await viewModel.save(), isNull);
+    expect(viewModel.selectedIndex, 2);
+    expect(viewModel.questions[2].textError, 'Write the question.');
+  });
+
+  test('isPlayable needs 5 valid questions', () async {
+    final viewModel = editor();
+    await viewModel.load();
+    viewModel.title.text = 'Planets';
+    _fill(viewModel.questions.single, 'Q0?', ['A', 'B', 'C', 'D']);
+    for (var i = 1; i < 5; i++) {
+      viewModel.addQuestion();
+      _fill(viewModel.questions[i], 'Q$i?', ['A', 'B', 'C', 'D']);
+    }
+    expect(viewModel.isPlayable, isTrue);
+
+    viewModel.questions[3].options[3].text = 'a';
+    expect(viewModel.isValid, isFalse);
+    expect(viewModel.isPlayable, isFalse);
+  });
+
+  test('a Validation error from the repository reaches the screen', () async {
+    final viewModel = PackEditorViewModel(
+      repository: _RejectingPackRepository(),
+      authorUid: 'fake-uid-1',
+    );
+    addTearDown(viewModel.dispose);
+    await viewModel.load();
+    viewModel.title.text = 'Space';
+    _fill(viewModel.questions.single, 'Q?', ['A', 'B', 'C', 'D']);
+
+    await expectLater(
+      viewModel.save(),
+      throwsA(isA<Validation>().having((e) => e.message, 'message', 'Nope')),
+    );
+  });
+}
+
+class _RejectingPackRepository extends FakePackRepository {
+  @override
+  Future<QuestionPack> create(QuestionPack pack) async =>
+      throw const Validation('Nope');
 }
