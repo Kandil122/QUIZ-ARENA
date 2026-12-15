@@ -2,6 +2,7 @@ import '../models/match.dart';
 import '../models/match_answer.dart';
 import '../models/pending_score.dart';
 import '../models/player.dart';
+import '../models/profile_stats.dart';
 
 /// Local match history. Owner: Member C.
 /// Used by: B (Results, B-10) and D (Profile history and charts).
@@ -41,6 +42,25 @@ abstract class MatchRepository {
 
   /// Accuracy of [playerId] per category, from their answers in all
   /// matches. Skipped questions are not counted. Sorted by category id,
-  /// with pack and "any category" games (null id) last.
+  /// with pack and "any category" games (null id) last. Each entry carries
+  /// the category name for chart labels when it is known.
   Future<List<CategoryAccuracy>> getAccuracyStats(String playerId);
+
+  /// Games [playerId] finished in each of the last [weeks] calendar weeks
+  /// (Monday to Sunday, local time), oldest first, ending with the week
+  /// that holds [now] (default: the current time). Weeks without games are
+  /// included with 0, so the list always has [weeks] entries.
+  ///
+  /// Throws `RangeError` if [weeks] is not between 1 and
+  /// `WeeklyGames.maxWeeks`.
+  Future<List<WeeklyGames>> getGamesPerWeek(
+    String playerId, {
+    int weeks = 8,
+    DateTime? now,
+  });
+
+  /// Average time [playerId] takes to answer, over all their matches.
+  /// Skipped questions are not counted; timeouts are.
+  /// `AnswerTimeStats.empty` when they have not answered anything yet.
+  Future<AnswerTimeStats> getAnswerTimeStats(String playerId);
 }

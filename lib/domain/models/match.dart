@@ -183,10 +183,16 @@ class CategoryAccuracy {
     required this.categoryId,
     required this.answered,
     required this.correct,
+    this.categoryName,
   });
 
   /// Null groups pack games and "any category" games.
   final int? categoryId;
+
+  /// The category's name from the local `categories` table, for chart
+  /// labels. Null for the pack / "any category" group, or when the
+  /// category is no longer cached.
+  final String? categoryName;
 
   /// Answered questions (skipped ones are not counted).
   final int answered;
@@ -200,14 +206,16 @@ class CategoryAccuracy {
       identical(this, other) ||
       other is CategoryAccuracy &&
           other.categoryId == categoryId &&
+          other.categoryName == categoryName &&
           other.answered == answered &&
           other.correct == correct;
 
   @override
-  int get hashCode => Object.hash(categoryId, answered, correct);
+  int get hashCode => Object.hash(categoryId, categoryName, answered, correct);
 
   @override
-  String toString() => 'CategoryAccuracy($categoryId, $correct/$answered)';
+  String toString() =>
+      'CategoryAccuracy(${categoryName ?? categoryId}, $correct/$answered)';
 }
 
 DateTime _readTime(Object? value) =>

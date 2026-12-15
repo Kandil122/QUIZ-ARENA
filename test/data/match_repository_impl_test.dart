@@ -507,7 +507,12 @@ void main() {
     );
 
     expect(await repository.getAccuracyStats('owner'), const <CategoryAccuracy>[
-      CategoryAccuracy(categoryId: 22, answered: 2, correct: 1),
+      CategoryAccuracy(
+        categoryId: 22,
+        categoryName: 'Geography',
+        answered: 2,
+        correct: 1,
+      ),
       CategoryAccuracy(categoryId: null, answered: 1, correct: 1),
     ]);
   });

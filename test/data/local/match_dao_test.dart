@@ -269,8 +269,18 @@ void main() {
         expect(
           await answers.accuracyByCategory('owner'),
           const <CategoryAccuracy>[
-            CategoryAccuracy(categoryId: 9, answered: 1, correct: 1),
-            CategoryAccuracy(categoryId: 22, answered: 2, correct: 1),
+            CategoryAccuracy(
+              categoryId: 9,
+              categoryName: 'General Knowledge',
+              answered: 1,
+              correct: 1,
+            ),
+            CategoryAccuracy(
+              categoryId: 22,
+              categoryName: 'Geography',
+              answered: 2,
+              correct: 1,
+            ),
             CategoryAccuracy(categoryId: null, answered: 1, correct: 0),
           ],
         );

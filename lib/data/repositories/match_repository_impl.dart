@@ -5,6 +5,7 @@ import '../../domain/models/match.dart';
 import '../../domain/models/match_answer.dart';
 import '../../domain/models/pending_score.dart';
 import '../../domain/models/player.dart';
+import '../../domain/models/profile_stats.dart';
 import '../../domain/repositories/match_repository.dart';
 import '../local/app_database.dart';
 import '../local/daos/match_answer_dao.dart';
@@ -103,6 +104,22 @@ class MatchRepositoryImpl implements MatchRepository {
   @override
   Future<List<CategoryAccuracy>> getAccuracyStats(String playerId) =>
       _appDatabase.run((db) => MatchAnswerDao(db).accuracyByCategory(playerId));
+
+  @override
+  Future<List<WeeklyGames>> getGamesPerWeek(
+    String playerId, {
+    int weeks = 8,
+    DateTime? now,
+  }) {
+    final boundaries = WeeklyGames.boundaries(now ?? DateTime.now(), weeks);
+    return _appDatabase.run(
+      (db) => MatchDao(db).gamesPerWeek(playerId, boundaries),
+    );
+  }
+
+  @override
+  Future<AnswerTimeStats> getAnswerTimeStats(String playerId) =>
+      _appDatabase.run((db) => MatchAnswerDao(db).answerTime(playerId));
 
   /// Same rule as `PendingScoreQueue.enqueue`: a `score_id` that is already
   /// queued is left as it is. `ON CONFLICT(score_id) DO NOTHING` is used
