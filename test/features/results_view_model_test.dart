@@ -77,11 +77,10 @@ void main() {
       viewModel.dispose();
     });
 
-    test('an unknown match is an error with a message', () async {
+    test('an unknown match is an empty state', () async {
       final viewModel = await _load('does-not-exist');
-
-      expect(viewModel.loadState, ResultsLoadState.error);
-      expect(viewModel.errorMessage, 'This game could not be found.');
+      expect(viewModel.loadState, ResultsLoadState.empty);
+      expect(viewModel.errorMessage, isNull);
       viewModel.dispose();
     });
 

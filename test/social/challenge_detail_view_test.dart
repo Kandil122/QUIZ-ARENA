@@ -169,7 +169,7 @@ void main() {
     );
   });
 
-  testWidgets('a missing challenge shows an error', (tester) async {
+  testWidgets('a missing challenge shows an empty state', (tester) async {
     await pump(tester, viewer: 'host');
 
     expect(find.text('This challenge no longer exists.'), findsOneWidget);

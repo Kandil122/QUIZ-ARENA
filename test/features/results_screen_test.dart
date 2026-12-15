@@ -153,15 +153,13 @@ void main() {
     expect(viewModel.selected.playerId, fakeFriendPlayer.id);
   });
 
-  testWidgets('an unknown game shows an error with a retry button', (
-    tester,
-  ) async {
+  testWidgets('an unknown game shows an empty state', (tester) async {
     _setSize(tester, _phone);
 
     await _pumpResults(tester, viewModel: _buildViewModel('nope'));
 
     expect(find.text('This game could not be found.'), findsOneWidget);
-    expect(find.text('Try again'), findsOneWidget);
+    expect(find.text('Try again'), findsNothing);
   });
 
   testWidgets('challenge button passes the shown game on', (tester) async {
