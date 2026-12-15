@@ -87,6 +87,7 @@ class _ThemedRouterAppState extends State<_ThemedRouterApp> {
       animation: _settingsViewModel,
       // D-15: notification setup, permission and deep links.
       builder: (context, _) => NotificationHost(
+        router: router,
         settings: _settingsViewModel,
         child: MaterialApp.router(
           title: 'Quiz Arena',

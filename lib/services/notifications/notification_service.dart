@@ -62,6 +62,20 @@ class NotificationService extends ChangeNotifier {
     return payload;
   }
 
+  String? _pendingRoute;
+
+  /// A tapped notification's route that waits until the player is past
+  /// splash and sign-in. Splash and sign-in take it with
+  /// [takePendingRoute].
+  set pendingRoute(String? route) => _pendingRoute = route;
+
+  /// The waiting route, handed out once.
+  String? takePendingRoute() {
+    final route = _pendingRoute;
+    _pendingRoute = null;
+    return route;
+  }
+
   /// Asks for the permission once per app run (Android 13+). A denied
   /// permission is remembered and not asked again in this run.
   Future<bool> requestPermission() async {

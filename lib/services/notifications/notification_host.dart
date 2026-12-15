@@ -1,11 +1,14 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
+import '../../app/router/route_names.dart';
 import '../../app/session/player_session.dart';
 import '../../features/settings/settings_view_model.dart';
 import 'challenge_notifier.dart';
+import 'notification_routes.dart';
 import 'notification_service.dart';
 import 'reminder_scheduler.dart';
 
@@ -17,12 +20,20 @@ import 'reminder_scheduler.dart';
 /// challenges are watched for new challenges and results. Once
 /// notifications are allowed, the daily reminder and the streak warning
 /// are scheduled, and the reminder follows the time set in Settings.
+///
+/// A tapped notification opens its screen (see [routeForNotification]):
+/// at once while the app runs, or after splash (and sign-in) on a cold
+/// start.
 class NotificationHost extends StatefulWidget {
   const NotificationHost({
+    required this.router,
     required this.settings,
     required this.child,
     super.key,
   });
+
+  /// Opens the screen of a tapped notification.
+  final GoRouter router;
 
   /// A's settings (A-06): the daily reminder time comes from here.
   final SettingsViewModel settings;
@@ -39,6 +50,7 @@ class _NotificationHostState extends State<NotificationHost> {
   late final ReminderScheduler _reminders = context.read<ReminderScheduler>();
   TimeOfDay? _scheduledReminder;
   bool _remindersStarted = false;
+  StreamSubscription<String?>? _taps;
 
   @override
   void initState() {
@@ -49,6 +61,10 @@ class _NotificationHostState extends State<NotificationHost> {
   Future<void> _start() async {
     await _service.initialize();
     if (!mounted) return;
+    // Tapped while running or in the background.
+    _taps = _service.taps.listen(_open);
+    // Tapped while the app was closed (cold start).
+    _open(_service.takeLaunchPayload());
     _session.addListener(_onSessionChanged);
     widget.settings.addListener(_onSettingsChanged);
     _onSessionChanged();
@@ -63,6 +79,23 @@ class _NotificationHostState extends State<NotificationHost> {
       unawaited(_reminders.syncStreak(uid));
     } else {
       unawaited(_challenges.stop());
+    }
+  }
+
+  /// Opens the notification's screen now, or after splash and sign-in.
+  void _open(String? payload) {
+    final route = routeForNotification(payload);
+    if (route == null) return;
+    final location = widget.router.routerDelegate.currentConfiguration.uri.path;
+    final pastSignIn =
+        _session.isSignedIn &&
+        location != RouteNames.root &&
+        location != RouteNames.auth &&
+        location.isNotEmpty;
+    if (pastSignIn) {
+      unawaited(widget.router.push<void>(route));
+    } else {
+      _service.pendingRoute = route;
     }
   }
 
@@ -84,6 +117,7 @@ class _NotificationHostState extends State<NotificationHost> {
 
   @override
   void dispose() {
+    unawaited(_taps?.cancel());
     widget.settings.removeListener(_onSettingsChanged);
     _session.removeListener(_onSessionChanged);
     super.dispose();
