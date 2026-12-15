@@ -43,6 +43,17 @@ Setup: two Android emulators (API 33+) with the same build, both online.
 | 8 | 2 | Open the same challenge and try to play it again. | Blocked: it is already completed. |
 | 9 | 1 | Force-stop the app. On emulator 2 send a new challenge to `PlayerOne`. Tap the notification on emulator 1 after it arrives, or start the app. | The new challenge is announced once on start; tapping opens it after splash (cold start). |
 
+**Last run:** 15 Dec 2026 on `main` at `20a9b40`, two Pixel 10a emulators
+(Android 17), real Firebase project. All 9 steps passed:
+
+- Steps 3 and 6: each notification arrived within a few seconds.
+- Step 5: both players' review lists showed the same questions in the same
+  order, with the same option order.
+- Step 6: the text read "You won 55 to 54."
+- Step 9: after a force-stop, the challenge was announced once, about
+  25 s after the app started. Tapping it with the app process killed
+  opened the challenge, and Back returned to Home.
+
 ### Notifications (D-15 #63)
 
 | # | Step | Expected |
@@ -51,6 +62,26 @@ Setup: two Android emulators (API 33+) with the same build, both online.
 | 2 | Settings → set the reminder 2 minutes ahead. Leave the app. | "Time for a quiz" appears at that time; tapping it opens the daily challenge. |
 | 3 | Play a game yesterday (set the emulator date), then today before 20:00 do not play. | At 20:00 "Your N-day streak ends tonight"; tapping opens game setup. |
 | 4 | Same as 3 but play a game today before 20:00. | No streak warning today. |
+
+**Last run:** 15 Dec 2026, same setup as above.
+
+- Step 2: passed. The reminder was set for 18:00 and arrived at 18:01
+  (inexact alarm, see Known bugs in `NOTIFICATIONS.md`). Tapping it opened
+  the daily challenge.
+- Step 4: passed. After a game today, the only streak alarm was the one
+  for tomorrow at 20:00.
+- Steps 1 and 3 were not run by hand. `notification_service_test.dart`
+  covers the denied permission. `notification_routes_test.dart` and
+  `notification_deep_link_test.dart` cover every notification type
+  opening its screen, both while the app runs and from a cold start
+  (43 tests, all passing).
+
+### Automated results (15 Dec 2026)
+
+- `firebase/rules-test`: 39 of 39 passed on the Firestore emulator. The
+  same rules are live on `quiz-arena-742ef` (`firebase deploy --only
+  firestore:rules` reported them already up to date).
+- Notification tests in `test/social/`: 43 of 43 passed.
 
 ## C: Local Data & Offline
 
