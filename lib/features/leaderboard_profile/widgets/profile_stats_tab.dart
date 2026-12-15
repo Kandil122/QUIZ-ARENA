@@ -5,10 +5,10 @@ import '../../../core/theme/theme_extensions.dart';
 import '../../../core/widgets/error_state_widget.dart';
 import '../../../core/widgets/loading_state_widget.dart';
 import '../profile_view_model.dart';
+import 'accuracy_chart.dart';
 import 'state_message.dart';
 
-/// Stat tiles and the accuracy chart placeholder (the real fl_chart bar
-/// chart arrives in D-16, #64).
+/// Stat tiles and the accuracy-per-category bar chart (D-16, #64).
 class ProfileStatsTab extends StatelessWidget {
   const ProfileStatsTab({required this.viewModel, super.key});
 
@@ -99,9 +99,30 @@ class ProfileStatsTab extends StatelessWidget {
           },
         ),
         SizedBox(height: spacing.md),
-        const _ChartPlaceholder(),
+        _accuracy(context),
       ],
     );
+  }
+
+  Widget _accuracy(BuildContext context) {
+    final state = viewModel.accuracy;
+    if (state.loading) {
+      return const SizedBox(
+        height: 120,
+        child: LoadingStateWidget(message: 'Loading accuracy'),
+      );
+    }
+    if (state.errorMessage != null) {
+      return ErrorStateWidget(
+        message: state.errorMessage!,
+        onRetry: viewModel.loadAccuracy,
+      );
+    }
+    final stats = state.value!;
+    if (stats.isEmpty) {
+      return const _NoAccuracyYet();
+    }
+    return AccuracyChart(stats: stats, categoryName: viewModel.categoryName);
   }
 }
 
@@ -162,11 +183,8 @@ class _StatTile extends StatelessWidget {
   }
 }
 
-/// Faded sample bars where the accuracy-per-category chart will go.
-class _ChartPlaceholder extends StatelessWidget {
-  const _ChartPlaceholder();
-
-  static const List<double> _bars = <double>[0.55, 0.8, 0.4, 0.68, 0.9];
+class _NoAccuracyYet extends StatelessWidget {
+  const _NoAccuracyYet();
 
   @override
   Widget build(BuildContext context) {
@@ -174,64 +192,28 @@ class _ChartPlaceholder extends StatelessWidget {
     final colors = theme.colorScheme;
     final spacing = theme.extension<AppSpacing>()!;
     final radii = theme.extension<AppRadii>()!;
-
-    return Semantics(
-      key: const Key('profile-chart-placeholder'),
-      label: 'Accuracy by category chart, coming soon',
-      excludeSemantics: true,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: colors.surface,
-          borderRadius: BorderRadius.circular(radii.md),
-          border: Border.all(color: colors.outlineVariant),
-        ),
-        child: Padding(
-          padding: EdgeInsets.all(spacing.md),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              Text(
-                'Accuracy by category',
-                style: theme.textTheme.titleMedium?.copyWith(
-                  color: colors.onSurface,
-                ),
-              ),
-              SizedBox(height: spacing.md),
-              SizedBox(
-                height: 120,
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: <Widget>[
-                    for (final bar in _bars)
-                      Expanded(
-                        child: Padding(
-                          padding: EdgeInsets.symmetric(horizontal: spacing.sm),
-                          child: FractionallySizedBox(
-                            heightFactor: bar,
-                            alignment: Alignment.bottomCenter,
-                            child: DecoratedBox(
-                              decoration: BoxDecoration(
-                                color: colors.surfaceContainerHighest,
-                                borderRadius: BorderRadius.vertical(
-                                  top: Radius.circular(radii.sm),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-              SizedBox(height: spacing.sm),
-              Text(
-                'Your accuracy per category will appear here.',
-                style: theme.textTheme.bodySmall?.copyWith(
+    return DecoratedBox(
+      key: const Key('profile-accuracy-empty'),
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(radii.md),
+        border: Border.all(color: colors.outlineVariant),
+      ),
+      child: Padding(
+        padding: EdgeInsets.all(spacing.md),
+        child: Row(
+          children: <Widget>[
+            Icon(Icons.bar_chart, color: colors.onSurfaceVariant),
+            SizedBox(width: spacing.md),
+            Expanded(
+              child: Text(
+                'Play a game to see your accuracy per category.',
+                style: theme.textTheme.bodyMedium?.copyWith(
                   color: colors.onSurfaceVariant,
                 ),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
