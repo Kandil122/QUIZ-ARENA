@@ -28,6 +28,7 @@ class ProfileView extends StatefulWidget {
   const ProfileView({
     this.viewModel,
     this.uid,
+    this.initialTab = ProfileTab.stats,
     this.settings,
     this.onOpenMatch,
     this.onOpenChallenge,
@@ -40,6 +41,7 @@ class ProfileView extends StatefulWidget {
   /// repository providers, for [uid] or else the signed-in player.
   final ProfileViewModel? viewModel;
   final String? uid;
+  final ProfileTab initialTab;
 
   /// A's `SettingsTab` (A-06), passed in by the route. Without it the
   /// settings tab shows a disabled placeholder (used in tests).
@@ -62,6 +64,7 @@ class _ProfileViewState extends State<ProfileView>
   late final TabController _tabs = TabController(
     length: ProfileTab.values.length,
     vsync: this,
+    initialIndex: widget.initialTab.index,
   )..addListener(_onTabChanged);
   ChallengeBox _challengeBox = ChallengeBox.received;
 

@@ -1,25 +1,33 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../core/connectivity/connectivity_service.dart';
 import '../../core/connectivity/offline_banner.dart';
+import '../../core/errors/app_exception.dart';
 import '../../core/responsive/responsive_layout.dart';
 import '../../core/theme/theme_extensions.dart';
+import '../../domain/models/daily_challenge.dart';
 import '../../domain/models/game_mode.dart';
+import '../../domain/repositories/daily_challenge_repository.dart';
+import '../../domain/repositories/profile_repository.dart';
 import '../../services/voice/command_parser.dart';
 import '../game_shared/voice_mic_button.dart';
 
-const int _fakeDailyQuestionCount = 10;
-const int _fakeStreakDays = 4;
-
-class HomeScreen extends StatelessWidget {
+class HomeScreen extends StatefulWidget {
   const HomeScreen({
     required this.showChallenges,
     required this.connectivityService,
+    required this.dailyChallenges,
+    required this.profiles,
+    required this.playerId,
+    required this.canCompete,
     required this.pendingScoreCount,
     required this.onToggleTheme,
     required this.onOpenSettings,
     required this.onSelectMode,
     required this.onOpenDailyChallenge,
+    required this.onOpenChallenges,
     required this.onOpenSetup,
     required this.onOpenPacks,
     required this.onOpenLeaderboard,
@@ -30,37 +38,91 @@ class HomeScreen extends StatelessWidget {
   /// Guests do not get "Challenge a friend" (D-09).
   final bool showChallenges;
   final ConnectivityService connectivityService;
+  final DailyChallengeRepository dailyChallenges;
+  final ProfileRepository profiles;
+  final String playerId;
+  final bool canCompete;
   final Stream<int> pendingScoreCount;
 
   final ValueChanged<Brightness> onToggleTheme;
   final VoidCallback onOpenSettings;
   final ValueChanged<GameMode> onSelectMode;
-  final VoidCallback onOpenDailyChallenge;
+  final Future<void> Function() onOpenDailyChallenge;
+  final VoidCallback onOpenChallenges;
   final VoidCallback onOpenSetup;
   final VoidCallback onOpenPacks;
   final VoidCallback onOpenLeaderboard;
   final VoidCallback onOpenProfile;
 
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  late Future<(DailyChallenge, bool)> _dailyInfo;
+  late Stream<int> _streakCount;
+
+  @override
+  void initState() {
+    super.initState();
+    _refreshData();
+  }
+
+  @override
+  void didUpdateWidget(covariant HomeScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.dailyChallenges != widget.dailyChallenges ||
+        oldWidget.profiles != widget.profiles ||
+        oldWidget.playerId != widget.playerId ||
+        oldWidget.canCompete != widget.canCompete) {
+      _refreshData();
+    }
+  }
+
+  void _refreshData() {
+    _dailyInfo = _loadDailyInfo();
+    _streakCount = widget.canCompete
+        ? widget.profiles.watchStreak(widget.playerId)
+        : Stream<int>.value(0);
+  }
+
+  Future<(DailyChallenge, bool)> _loadDailyInfo() async {
+    final challenge = await widget.dailyChallenges.getToday();
+    final playedToday = await widget.dailyChallenges.hasPlayedToday(
+      widget.playerId,
+    );
+    return (challenge, playedToday);
+  }
+
+  Future<void> _openDailyChallenge() async {
+    await widget.onOpenDailyChallenge();
+    if (!mounted) return;
+    setState(_refreshData);
+  }
+
   /// B-15: what the player can say on the Home screen.
   List<VoiceCommand> _voiceCommands() => <VoiceCommand>[
     VoiceCommand(
       phrases: const <String>['play solo', 'solo'],
-      action: () => onSelectMode(GameMode.solo),
+      action: () => widget.onSelectMode(GameMode.solo),
     ),
     VoiceCommand(
       phrases: const <String>['pass and play'],
-      action: () => onSelectMode(GameMode.passAndPlay),
+      action: () => widget.onSelectMode(GameMode.passAndPlay),
     ),
     VoiceCommand(
       phrases: const <String>['daily challenge', 'daily'],
-      action: onOpenDailyChallenge,
+      action: () => unawaited(_openDailyChallenge()),
     ),
     VoiceCommand(
       phrases: const <String>['leaderboard'],
-      action: onOpenLeaderboard,
+      action: widget.onOpenLeaderboard,
     ),
-    VoiceCommand(phrases: const <String>['packs'], action: onOpenPacks),
-    VoiceCommand(phrases: const <String>['profile'], action: onOpenProfile),
+    VoiceCommand(phrases: const <String>['packs'], action: widget.onOpenPacks),
+    VoiceCommand(
+      phrases: const <String>['profile'],
+      action: widget.onOpenProfile,
+    ),
   ];
 
   @override
@@ -73,31 +135,44 @@ class HomeScreen extends StatelessWidget {
         title: const Text('Quiz Arena'),
         actions: <Widget>[
           VoiceMicButton(commands: _voiceCommands()),
-          _PendingScoreBadge(counts: pendingScoreCount),
+          _PendingScoreBadge(counts: widget.pendingScoreCount),
           IconButton(
             tooltip: 'Settings',
             icon: const Icon(Icons.settings_outlined),
-            onPressed: onOpenSettings,
+            onPressed: widget.onOpenSettings,
           ),
           IconButton(
             tooltip: 'Profile',
             icon: const Icon(Icons.person_outline),
-            onPressed: onOpenProfile,
+            onPressed: widget.onOpenProfile,
           ),
           IconButton(
             tooltip: isDark ? 'Switch to light mode' : 'Switch to dark mode',
             icon: Icon(isDark ? Icons.light_mode : Icons.dark_mode),
-            onPressed: () => onToggleTheme(theme.brightness),
+            onPressed: () => widget.onToggleTheme(theme.brightness),
           ),
         ],
       ),
       body: Column(
         children: <Widget>[
-          OfflineBanner(connectivityService: connectivityService),
+          OfflineBanner(connectivityService: widget.connectivityService),
           Expanded(
-            child: ResponsiveLayout(
-              phone: _buildLayout(context, wide: false),
-              wide: _buildLayout(context, wide: true),
+            child: StreamBuilder<int>(
+              stream: _streakCount,
+              builder: (context, snapshot) => ResponsiveLayout(
+                phone: _buildLayout(
+                  context,
+                  wide: false,
+                  streakDays: snapshot.data,
+                  streakUnavailable: snapshot.hasError,
+                ),
+                wide: _buildLayout(
+                  context,
+                  wide: true,
+                  streakDays: snapshot.data,
+                  streakUnavailable: snapshot.hasError,
+                ),
+              ),
             ),
           ),
         ],
@@ -105,7 +180,12 @@ class HomeScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildLayout(BuildContext context, {required bool wide}) {
+  Widget _buildLayout(
+    BuildContext context, {
+    required bool wide,
+    required int? streakDays,
+    required bool streakUnavailable,
+  }) {
     final theme = Theme.of(context);
     final spacing = theme.extension<AppSpacing>() ?? const AppSpacing.light();
     final radii = theme.extension<AppRadii>() ?? const AppRadii.light();
@@ -124,17 +204,18 @@ class HomeScreen extends StatelessWidget {
                     children: <Widget>[
                       Expanded(
                         child: _DailyChallengeCard(
-                          questionCount: _fakeDailyQuestionCount,
+                          dailyInfo: _dailyInfo,
                           radii: radii,
                           spacing: spacing,
-                          onTap: onOpenDailyChallenge,
+                          onTap: () => unawaited(_openDailyChallenge()),
                         ),
                       ),
                       SizedBox(width: spacing.md),
                       SizedBox(
                         width: 250,
                         child: _StreakCard(
-                          days: _fakeStreakDays,
+                          days: streakDays,
+                          unavailable: streakUnavailable,
                           spacing: spacing,
                         ),
                       ),
@@ -142,13 +223,17 @@ class HomeScreen extends StatelessWidget {
                   )
                 else ...<Widget>[
                   _DailyChallengeCard(
-                    questionCount: _fakeDailyQuestionCount,
+                    dailyInfo: _dailyInfo,
                     radii: radii,
                     spacing: spacing,
-                    onTap: onOpenDailyChallenge,
+                    onTap: () => unawaited(_openDailyChallenge()),
                   ),
                   SizedBox(height: spacing.md),
-                  _StreakCard(days: _fakeStreakDays, spacing: spacing),
+                  _StreakCard(
+                    days: streakDays,
+                    unavailable: streakUnavailable,
+                    spacing: spacing,
+                  ),
                 ],
                 SizedBox(height: spacing.lg),
                 Text('Choose a game mode', style: theme.textTheme.titleLarge),
@@ -162,12 +247,13 @@ class HomeScreen extends StatelessWidget {
                   physics: const NeverScrollableScrollPhysics(),
                   children: <Widget>[
                     for (final option in _gameModes)
-                      if (showChallenges || option.mode != GameMode.challenge)
+                      if (widget.showChallenges ||
+                          option.mode != GameMode.challenge)
                         _GameModeCard(
                           option: option,
                           radii: radii,
                           spacing: spacing,
-                          onTap: () => onSelectMode(option.mode),
+                          onTap: () => _selectMode(option.mode),
                         ),
                   ],
                 ),
@@ -181,22 +267,22 @@ class HomeScreen extends StatelessWidget {
                     _HomeLink(
                       label: 'Game setup',
                       icon: Icons.tune,
-                      onTap: onOpenSetup,
+                      onTap: widget.onOpenSetup,
                     ),
                     _HomeLink(
                       label: 'Question packs',
                       icon: Icons.collections_bookmark_outlined,
-                      onTap: onOpenPacks,
+                      onTap: widget.onOpenPacks,
                     ),
                     _HomeLink(
                       label: 'Leaderboard',
                       icon: Icons.leaderboard_outlined,
-                      onTap: onOpenLeaderboard,
+                      onTap: widget.onOpenLeaderboard,
                     ),
                     _HomeLink(
                       label: 'Profile',
                       icon: Icons.person_outline,
-                      onTap: onOpenProfile,
+                      onTap: widget.onOpenProfile,
                     ),
                   ],
                 ),
@@ -206,6 +292,20 @@ class HomeScreen extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  void _selectMode(GameMode mode) {
+    switch (mode) {
+      case GameMode.solo:
+      case GameMode.passAndPlay:
+        widget.onSelectMode(mode);
+      case GameMode.challenge:
+        widget.onOpenChallenges();
+      case GameMode.pack:
+        widget.onOpenPacks();
+      case GameMode.daily:
+        unawaited(_openDailyChallenge());
+    }
   }
 }
 
@@ -242,20 +342,52 @@ class _PendingScoreBadge extends StatelessWidget {
 
 class _DailyChallengeCard extends StatelessWidget {
   const _DailyChallengeCard({
-    required this.questionCount,
+    required this.dailyInfo,
     required this.radii,
     required this.spacing,
     required this.onTap,
   });
 
-  final int questionCount;
+  final Future<(DailyChallenge, bool)> dailyInfo;
   final AppRadii radii;
   final AppSpacing spacing;
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => FutureBuilder<(DailyChallenge, bool)>(
+    future: dailyInfo,
+    builder: (context, snapshot) {
+      final questionCount = snapshot.data?.$1.questions.length;
+      final playedToday = snapshot.data?.$2 ?? false;
+      final errorMessage = snapshot.hasError
+          ? AppException.fromError(snapshot.error!).message
+          : null;
+      return _buildCard(
+        context,
+        questionCount: questionCount,
+        playedToday: playedToday,
+        isLoading: !snapshot.hasData && !snapshot.hasError,
+        unavailable: snapshot.hasError,
+        errorMessage: errorMessage,
+      );
+    },
+  );
+
+  Widget _buildCard(
+    BuildContext context, {
+    required int? questionCount,
+    required bool playedToday,
+    required bool isLoading,
+    required bool unavailable,
+    required String? errorMessage,
+  }) {
     final theme = Theme.of(context);
+    final details = playedToday
+        ? 'You have completed today\'s challenge.'
+        : errorMessage ??
+              (questionCount == null
+                  ? ''
+                  : '$questionCount questions. Can you keep your streak going?');
 
     return Card(
       clipBehavior: Clip.antiAlias,
@@ -276,21 +408,26 @@ class _DailyChallengeCard extends StatelessWidget {
               ),
               SizedBox(height: spacing.sm),
               Text(
-                "Today's challenge is ready.",
+                playedToday
+                    ? 'Played today'
+                    : isLoading
+                    ? "Loading today's challenge..."
+                    : unavailable
+                    ? "Today's challenge is unavailable."
+                    : "Today's challenge is ready.",
                 style: theme.textTheme.headlineSmall,
               ),
               SizedBox(height: spacing.xs),
-              Text(
-                '$questionCount questions. Can you keep your streak going?',
-                style: theme.textTheme.bodyMedium,
-              ),
+              Text(details, style: theme.textTheme.bodyMedium),
               SizedBox(height: spacing.md),
               Align(
                 alignment: AlignmentDirectional.centerEnd,
                 child: TextButton.icon(
                   onPressed: onTap,
                   icon: const Icon(Icons.play_arrow),
-                  label: const Text('Play challenge'),
+                  label: Text(
+                    playedToday ? 'View challenge status' : 'Play challenge',
+                  ),
                 ),
               ),
             ],
@@ -302,9 +439,14 @@ class _DailyChallengeCard extends StatelessWidget {
 }
 
 class _StreakCard extends StatelessWidget {
-  const _StreakCard({required this.days, required this.spacing});
+  const _StreakCard({
+    required this.days,
+    required this.unavailable,
+    required this.spacing,
+  });
 
-  final int days;
+  final int? days;
+  final bool unavailable;
   final AppSpacing spacing;
 
   @override
@@ -327,7 +469,14 @@ class _StreakCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: <Widget>[
-                  Text('$days-day streak', style: theme.textTheme.titleLarge),
+                  Text(
+                    unavailable
+                        ? 'Streak unavailable'
+                        : days == null
+                        ? 'Loading streak...'
+                        : '$days-day streak',
+                    style: theme.textTheme.titleLarge,
+                  ),
                   SizedBox(height: spacing.xs),
                   Text(
                     'Play today to keep it going.',

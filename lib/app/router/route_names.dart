@@ -50,12 +50,13 @@ abstract final class RouteNames {
     ).toString();
   }
 
-  static String profilePath({String? uid}) {
+  static String profilePath({String? uid, String? tab}) {
+    final queryParameters = <String, String>{};
+    if (uid != null) queryParameters[RouteParamKeys.uid] = uid;
+    if (tab != null) queryParameters[RouteParamKeys.tab] = tab;
     return Uri(
       path: profile,
-      queryParameters: uid == null
-          ? null
-          : <String, String>{RouteParamKeys.uid: uid},
+      queryParameters: queryParameters.isEmpty ? null : queryParameters,
     ).toString();
   }
 }
@@ -67,4 +68,5 @@ abstract final class RouteParamKeys {
   static const category = 'category';
   static const difficulty = 'difficulty';
   static const mode = 'mode';
+  static const tab = 'tab';
 }
