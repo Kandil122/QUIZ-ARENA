@@ -9,6 +9,9 @@ import 'package:quiz_arena/domain/repositories/challenge_repository.dart';
 import 'package:quiz_arena/domain/repositories/leaderboard_repository.dart';
 import 'package:quiz_arena/domain/repositories/profile_repository.dart';
 import 'package:quiz_arena/domain/repositories/shared_pack_remote.dart';
+import 'package:quiz_arena/services/notifications/challenge_notifier.dart';
+import 'package:quiz_arena/services/notifications/notification_service.dart';
+import 'package:quiz_arena/services/notifications/reminder_scheduler.dart';
 
 void main() {
   testWidgets('fake social providers expose the 5 social contracts', (
@@ -53,12 +56,15 @@ void main() {
       useFakes: false,
       bindings: const ProviderBindings.empty(),
     );
-    expect(providers, hasLength(6));
+    expect(providers, hasLength(9));
     expect(providers[0], isA<Provider<AuthRepository>>());
     expect(providers[1], isA<Provider<ProfileRepository>>());
     expect(providers[2], isA<Provider<LeaderboardRepository>>());
     expect(providers[3], isA<Provider<ChallengeRepository>>());
     expect(providers[4], isA<Provider<SharedPackRemote>>());
     expect(providers[5], isA<ChangeNotifierProvider<PlayerSession>>());
+    expect(providers[6], isA<ChangeNotifierProvider<NotificationService>>());
+    expect(providers[7], isA<Provider<ChallengeNotifier>>());
+    expect(providers[8], isA<Provider<ReminderScheduler>>());
   });
 }

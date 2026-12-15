@@ -305,6 +305,6 @@ A demo day with 4 phones uses well under 1% of the daily quota.
 ## 6. Known limitations (copy to the report's Known bugs)
 
 1. **No server-side validation of scores.** Spark has no Cloud Functions, so the phone computes the score and the rules can only check its shape and limits, not that the game was really played. A modified app could upload a fake score.
-2. **Notifications need the app to be running.** With no server push, "challenge received" and "result ready" come from Firestore listeners while the app process is alive (D-15).
+2. **Notifications need the app to be running.** With no server push, "challenge received" and "result ready" come from Firestore listeners while the app process is alive (D-15). Ones missed while the app was closed are posted on the next start; see `NOTIFICATIONS.md`.
 3. **Daily challenge and time zones.** The day boundary is the device's local midnight (section 2.8).
 4. **Nickname changes aren't supported.** The nickname is copied into scores, weekly entries and challenges, so renaming would leave old copies behind.
