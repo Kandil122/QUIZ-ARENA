@@ -257,22 +257,22 @@ If two phones race, the second transaction sees the first one's document and use
 
 ---
 
-## 3. Security rules (summary; D-17 #65 writes the real rules)
+## 3. Security rules (D-17 #65)
 
 | Path | Read | Create | Update | Delete |
 |---|---|---|---|---|
-| `profiles/{uid}` | signed-in | owner, together with their `nicknames` doc | owner only. Stat fields change only by allowed amounts (see Known limitations) | never |
+| `profiles/{uid}` | signed-in | owner (non-guest), together with their `nicknames` doc, all counters 0 | owner only: one game added by the score transaction (`gamesPlayed + 1`, up to 50 answers and 55 points per answer), or the daily streak fields | never |
 | `nicknames/{lower}` | signed-in | registered user, only if missing, and `uid == auth.uid` | never | never |
-| `scores/{scoreId}` | owner | owner (non-guest), only if missing | never | never |
-| `weekly/{w}/entries/{uid}` | signed-in | owner (non-guest) | owner, only if `bestPoints` increases | never |
-| `challenges/{id}` | `fromUid` or `toUid` | `fromUid == auth.uid` (non-guest) | `toUid` only: `toResult`, `status`, `completedAt` | never |
-| `challenges/{id}/attempts/{uid}` | challenge participants | `uid == auth.uid == toUid`, only if missing | never | never |
+| `scores/{scoreId}` | owner | owner (non-guest), only if missing, with its profile update in the same transaction | never | never |
+| `weekly/{w}/entries/{uid}` | signed-in | owner (non-guest), matching a score of the same player and week | owner, only if `bestPoints` increases | never |
+| `challenges/{id}` | `fromUid` or `toUid` | `fromUid == auth.uid` (non-guest), to another player with a profile, `pending`, 5–50 questions | `toUid` only, once: `toResult`, `status`, `completedAt`, with the attempt in the same transaction | never |
+| `challenges/{id}/attempts/{uid}` | challenge participants | `uid == auth.uid == toUid`, only if missing, completing the challenge in the same transaction | never | never |
 | `shared_packs/{code}` | signed-in (guests too) | registered user, `authorUid == auth.uid` | never | never |
 | `daily/{date}` | signed-in | signed-in, only if missing | never | never |
 
 "Signed-in" includes anonymous guests. "Non-guest" means `request.auth.token.firebase.sign_in_provider != 'anonymous'`.
 
-**Until D-17 is done**, the project uses the temporary development rules in `firebase/firestore.rules`: any signed-in user can read and write. Deploy changes with `firebase deploy --only firestore:rules`.
+The rules are in `firebase/firestore.rules` and tested against the emulator in `firebase/rules-test` (see its README). Deploy changes with `firebase deploy --only firestore:rules`.
 
 ---
 
@@ -305,6 +305,6 @@ A demo day with 4 phones uses well under 1% of the daily quota.
 ## 6. Known limitations (copy to the report's Known bugs)
 
 1. **No server-side validation of scores.** Spark has no Cloud Functions, so the phone computes the score and the rules can only check its shape and limits, not that the game was really played. A modified app could upload a fake score.
-2. **Notifications need the app to be running.** With no server push, "challenge received" and "result ready" come from Firestore listeners while the app process is alive (D-15).
+2. **Notifications need the app to be running.** With no server push, "challenge received" and "result ready" come from Firestore listeners while the app process is alive (D-15). Ones missed while the app was closed are posted on the next start; see `NOTIFICATIONS.md`.
 3. **Daily challenge and time zones.** The day boundary is the device's local midnight (section 2.8).
 4. **Nickname changes aren't supported.** The nickname is copied into scores, weekly entries and challenges, so renaming would leave old copies behind.

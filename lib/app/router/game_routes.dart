@@ -1,13 +1,17 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../../domain/models/game_config.dart';
 import '../../domain/models/game_mode.dart';
+import '../../domain/models/match.dart';
 import '../../domain/repositories/match_repository.dart';
 import '../../domain/repositories/pack_repository.dart';
 import '../../domain/repositories/profile_repository.dart';
 import '../../domain/repositories/trivia_repository.dart';
+import '../../features/challenges/widgets/send_challenge_sheet.dart';
 import '../../features/game_setup/game_setup_screen.dart';
 import '../../features/game_setup/game_setup_view_model.dart';
 import '../../features/game_shared/results_link.dart';
@@ -15,6 +19,7 @@ import '../../features/question/game_view_model.dart';
 import '../../features/question/question_screen.dart';
 import '../../features/results/results_screen.dart';
 import '../../features/results/results_view_model.dart';
+import '../../services/notifications/reminder_scheduler.dart';
 import '../session/player_session.dart';
 import 'core_routes.dart';
 import 'route_names.dart';
@@ -65,6 +70,9 @@ List<GoRoute> gameRoutes({
       return ChangeNotifierProvider<GameViewModel>(
         create: (context) {
           final session = context.read<PlayerSession>();
+          final reminders = context.read<ReminderScheduler?>();
+          final uid = session.user?.uid;
+          final isGuest = !session.canCompete;
           final viewModel = GameViewModel(
             trivia: context.read<TriviaRepository>(),
             matches: context.read<MatchRepository>(),
@@ -73,6 +81,10 @@ List<GoRoute> gameRoutes({
             config: config,
             ownerId: session.user?.uid ?? _localPlayerId,
             canCompete: session.canCompete,
+            // D-15.3: streak and streak warning after every finished game.
+            onSaved: (_) => unawaited(
+              reminders?.onMatchFinished(uid: uid, isGuest: isGuest),
+            ),
           );
           viewModel.load();
           return viewModel;
@@ -98,7 +110,8 @@ List<GoRoute> gameRoutes({
         },
         child: ResultsScreen(
           onToggleTheme: onToggleTheme,
-          showChallenges: !context.watch<PlayerSession>().isGuest,
+          showChallenges: context.watch<PlayerSession>().canCompete,
+          onChallenge: (match) => unawaited(_sendChallenge(context, match)),
         ),
       );
     },
@@ -121,3 +134,13 @@ List<GoRoute> gameRoutes({
     ),
   ),
 ];
+
+/// D-13: picks a friend and sends them this game's questions.
+Future<void> _sendChallenge(BuildContext context, Match match) async {
+  final messenger = ScaffoldMessenger.of(context);
+  final sent = await showSendChallengeSheet(context, matchId: match.id);
+  if (sent == null) return;
+  messenger.showSnackBar(
+    SnackBar(content: Text('Challenge sent to ${sent.toNickname}.')),
+  );
+}

@@ -1,3 +1,4 @@
+import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
@@ -17,6 +18,7 @@ import 'package:quiz_arena/domain/repositories/profile_repository.dart';
 import 'package:quiz_arena/domain/repositories/question_cache_dao.dart';
 import 'package:quiz_arena/features/leaderboard_profile/profile_view.dart';
 import 'package:quiz_arena/features/leaderboard_profile/profile_view_model.dart';
+import 'package:quiz_arena/features/leaderboard_profile/widgets/accuracy_chart.dart';
 
 void main() {
   const phone = Size(390, 844);
@@ -153,11 +155,61 @@ void main() {
     expect(find.bySemanticsLabel('Accuracy: 69%'), findsOneWidget);
     expect(find.bySemanticsLabel('Best streak: 8'), findsOneWidget);
 
-    await tester.ensureVisible(
-      find.byKey(const Key('profile-chart-placeholder')),
-    );
+    await tester.ensureVisible(find.byKey(const Key('profile-accuracy-chart')));
     await tester.pumpAndSettle();
-    expect(find.byKey(const Key('profile-chart-placeholder')), findsOneWidget);
+    expect(find.byKey(const Key('profile-accuracy-chart')), findsOneWidget);
+    expect(find.byType(BarChart), findsOneWidget);
+  });
+
+  testWidgets('the accuracy chart matches the local stats query', (
+    tester,
+  ) async {
+    final vm = await pumpProfile(tester);
+    final stats = await tester.runAsync(
+      () => matches.getAccuracyStats(fakeLocalPlayerId),
+    );
+    await tester.ensureVisible(find.byKey(const Key('profile-accuracy-chart')));
+    await tester.pumpAndSettle();
+
+    expect(stats, isNotEmpty);
+    expect(vm.accuracy.value, stats);
+    final chart = tester.widget<BarChart>(find.byType(BarChart));
+    final bars = chart.data.barGroups.map((g) => g.barRods.single.toY);
+    expect(bars, stats!.map((s) => s.accuracy * 100));
+    for (final stat in stats) {
+      final name = stat.categoryId == null
+          ? AccuracyChart.otherLabel
+          : vm.categoryName(stat.categoryId)!;
+      expect(
+        find.bySemanticsLabel(
+          '$name: ${AccuracyChart.percent(stat)} percent, '
+          '${stat.correct} of ${stat.answered} correct',
+        ),
+        findsOneWidget,
+      );
+    }
+  });
+
+  testWidgets('no games yet shows a hint instead of an empty chart', (
+    tester,
+  ) async {
+    matches = FakeMatchRepository(seedHistory: false);
+    await pumpProfile(tester);
+    await tester.ensureVisible(find.byKey(const Key('profile-accuracy-empty')));
+
+    expect(find.byType(BarChart), findsNothing);
+    expect(
+      find.text('Play a game to see your accuracy per category.'),
+      findsOneWidget,
+    );
+  });
+
+  test('long category names are shortened under the bars', () {
+    expect(
+      AccuracyChart.shortName('Entertainment: Video Games'),
+      'Video Games',
+    );
+    expect(AccuracyChart.shortName('Geography'), 'Geography');
   });
 
   testWidgets('history tab lists games with category names', (tester) async {
