@@ -8,6 +8,7 @@ import '../core/errors/app_exception.dart';
 import '../core/settings/settings_repository.dart';
 import '../core/theme/app_theme.dart';
 import '../features/settings/settings_view_model.dart';
+import '../services/notifications/notification_host.dart';
 import 'di/providers.dart';
 import 'router/app_router.dart';
 
@@ -84,14 +85,17 @@ class _ThemedRouterAppState extends State<_ThemedRouterApp> {
   Widget build(BuildContext context) {
     return AnimatedBuilder(
       animation: _settingsViewModel,
-      builder: (context, _) => MaterialApp.router(
-        title: 'Quiz Arena',
-        debugShowCheckedModeBanner: false,
-        scaffoldMessengerKey: _scaffoldMessengerKey,
-        themeMode: _settingsViewModel.settings.themeMode,
-        theme: AppTheme.light(),
-        darkTheme: AppTheme.dark(),
-        routerConfig: router,
+      // D-15: notification setup, permission and deep links.
+      builder: (context, _) => NotificationHost(
+        child: MaterialApp.router(
+          title: 'Quiz Arena',
+          debugShowCheckedModeBanner: false,
+          scaffoldMessengerKey: _scaffoldMessengerKey,
+          themeMode: _settingsViewModel.settings.themeMode,
+          theme: AppTheme.light(),
+          darkTheme: AppTheme.dark(),
+          routerConfig: router,
+        ),
       ),
     );
   }
