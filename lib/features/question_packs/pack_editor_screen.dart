@@ -267,9 +267,10 @@ class _PackDetailsFields extends StatelessWidget {
           minLines: 2,
           maxLines: 4,
           textCapitalization: TextCapitalization.sentences,
-          decoration: const InputDecoration(
+          decoration: InputDecoration(
             labelText: 'Description (optional)',
-            border: OutlineInputBorder(),
+            border: const OutlineInputBorder(),
+            errorText: viewModel.showErrors ? viewModel.descriptionError : null,
           ),
         ),
       ],
