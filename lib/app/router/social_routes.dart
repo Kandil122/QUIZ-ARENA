@@ -9,6 +9,7 @@ import '../../domain/repositories/auth_repository.dart';
 import '../../domain/repositories/challenge_repository.dart';
 import '../../features/challenges/challenge_detail_view.dart';
 import '../../features/challenges/challenge_detail_view_model.dart';
+import '../../features/game_shared/results_link.dart';
 import '../../features/leaderboard_profile/leaderboard_view.dart';
 import '../../features/leaderboard_profile/profile_view.dart';
 import '../../features/settings/settings_tab.dart';
@@ -73,6 +74,7 @@ List<GoRoute> socialRoutes({
         value: settingsViewModel,
         child: const SettingsTab(),
       ),
+      onOpenMatch: (match) => context.push(resultsLocation(match.id)),
       onOpenChallenge: (challenge) =>
           context.push(RouteNames.challengeDetailPath(challenge.challengeId)),
       onSignOut: () => unawaited(_signOut(context)),
