@@ -12,6 +12,7 @@ import '../../data/repositories/fake_pack_repository.dart';
 import '../../data/repositories/fake_pending_score_queue.dart';
 import '../../data/repositories/fake_question_cache_dao.dart';
 import '../../data/repositories/match_repository_impl.dart';
+import '../../data/repositories/pack_repository_impl.dart';
 import '../../data/sync/pending_score_queue_impl.dart';
 import '../../data/sync/pending_uploader.dart';
 import '../../data/sync/sync_service.dart';
@@ -81,8 +82,9 @@ List<SingleChildWidget> _dataReal() => <SingleChildWidget>[
       },
     ),
   ),
-  // C-12 has not supplied a SQLite PackRepository yet.
-  Provider<PackRepository>(create: (_) => FakePackRepository()),
+  Provider<PackRepository>(
+    create: (_) => PackRepositoryImpl(AppDatabase.instance),
+  ),
 ];
 
 List<SingleChildWidget> dataProviders({
