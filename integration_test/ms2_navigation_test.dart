@@ -14,8 +14,10 @@ import 'package:quiz_arena/domain/repositories/match_repository.dart';
 import 'package:quiz_arena/domain/repositories/pending_score_queue.dart';
 import 'package:quiz_arena/features/game_setup/game_setup_screen.dart';
 import 'package:quiz_arena/features/game_setup/game_setup_view_model.dart';
+import 'package:quiz_arena/features/leaderboard_profile/profile_view_model.dart';
 import 'package:quiz_arena/features/question/game_view_model.dart';
 import 'package:quiz_arena/features/question/question_screen.dart';
+import 'package:quiz_arena/features/question_packs/packs_screen.dart';
 import 'package:quiz_arena/features/results/results_screen.dart';
 import 'package:quiz_arena/features/splash_auth/auth_view.dart';
 import 'package:quiz_arena/firebase_options.dart';
@@ -74,9 +76,21 @@ void main() {
     await _enter(tester, 'auth-confirm-password', password);
     await _tap(tester, 'auth-submit');
     await _waitFor(tester, find.text('Choose a game mode'));
+    await _waitFor(tester, find.text('0-day streak'));
+    await _waitFor(
+      tester,
+      find.text('10 questions. Can you keep your streak going?'),
+    );
 
     await _tapText(tester, 'Question packs');
-    await _waitFor(tester, find.text('Quick Maths'));
+    await _waitFor(tester, find.byType(PacksScreen));
+    await tester.pageBack();
+    await _waitFor(tester, find.text('Choose a game mode'));
+
+    await _tapText(tester, 'Challenge a friend');
+    await _waitFor(tester, find.byKey(const Key('profile-tab-challenges')));
+    final challengeTab = tester.widget<TabBar>(find.byType(TabBar));
+    expect(challengeTab.controller!.index, ProfileTab.challenges.index);
     await tester.pageBack();
     await _waitFor(tester, find.text('Choose a game mode'));
 
@@ -96,7 +110,7 @@ void main() {
     await _waitFor(tester, find.text('Choose a game mode'));
 
     await _tapText(tester, 'Play challenge');
-    await _waitFor(tester, find.text('Daily challenge placeholder'));
+    await _waitFor(tester, find.byType(QuestionScreen));
     await tester.pageBack();
     await _waitFor(tester, find.text('Choose a game mode'));
 
@@ -144,6 +158,9 @@ void main() {
     expect(history, hasLength(1));
     expect(pending, hasLength(1));
     expect(pending.single.matchId, game.resultsMatchId);
+
+    await _tapText(tester, 'Home');
+    await _waitFor(tester, find.text('1-day streak'));
   });
 }
 

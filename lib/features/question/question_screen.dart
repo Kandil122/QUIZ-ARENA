@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/responsive/responsive_layout.dart';
+import '../../core/widgets/loading_state_widget.dart';
 import '../game_shared/game_status_views.dart';
 import '../game_shared/game_theme.dart';
 import '../game_shared/results_link.dart';
@@ -49,7 +50,7 @@ class QuestionScreen extends StatelessWidget {
   Widget _buildBody(BuildContext context, GameViewModel viewModel) {
     switch (viewModel.loadState) {
       case GameLoadState.loading:
-        return const Center(child: CircularProgressIndicator());
+        return const LoadingStateWidget(message: 'Loading questions...');
       case GameLoadState.error:
         return GameErrorView(
           message: viewModel.errorMessage ?? 'Something went wrong.',

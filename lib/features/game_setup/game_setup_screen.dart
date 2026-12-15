@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import '../../app/router/route_names.dart';
 import '../../core/responsive/responsive_layout.dart';
+import '../../core/widgets/loading_state_widget.dart';
 import '../../domain/models/game_config.dart';
 import '../../services/voice/command_parser.dart';
 import '../game_shared/game_status_views.dart';
@@ -76,7 +77,7 @@ class GameSetupScreen extends StatelessWidget {
   Widget _buildBody(BuildContext context, GameSetupViewModel viewModel) {
     switch (viewModel.loadState) {
       case SetupLoadState.loading:
-        return const Center(child: CircularProgressIndicator());
+        return const LoadingStateWidget(message: 'Loading game setup...');
       case SetupLoadState.error:
         return GameErrorView(
           message: viewModel.errorMessage ?? 'Something went wrong.',

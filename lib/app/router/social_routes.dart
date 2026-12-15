@@ -12,6 +12,7 @@ import '../../features/challenges/challenge_detail_view_model.dart';
 import '../../features/game_shared/results_link.dart';
 import '../../features/leaderboard_profile/leaderboard_view.dart';
 import '../../features/leaderboard_profile/profile_view.dart';
+import '../../features/leaderboard_profile/profile_view_model.dart';
 import '../../features/settings/settings_tab.dart';
 import '../../features/settings/settings_view_model.dart';
 import '../../features/splash_auth/auth_view.dart';
@@ -76,6 +77,11 @@ List<GoRoute> socialRoutes({
     name: 'profile',
     builder: (context, state) => ProfileView(
       uid: state.uri.queryParameters[RouteParamKeys.uid],
+      initialTab:
+          state.uri.queryParameters[RouteParamKeys.tab] ==
+              ProfileTab.challenges.name
+          ? ProfileTab.challenges
+          : ProfileTab.stats,
       settings: ChangeNotifierProvider<SettingsViewModel>.value(
         value: settingsViewModel,
         child: const SettingsTab(),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/theme/theme_extensions.dart';
+import '../../core/widgets/empty_state_widget.dart';
 import '../../core/widgets/error_state_widget.dart';
 import '../../core/widgets/loading_state_widget.dart';
 import '../../domain/challenge_compare.dart';
@@ -31,6 +32,9 @@ class ChallengeDetailView extends StatelessWidget {
           builder: (context, _) => switch (viewModel.state) {
             ChallengeDetailState.loading => const LoadingStateWidget(
               message: 'Loading challenge',
+            ),
+            ChallengeDetailState.empty => const EmptyStateWidget(
+              message: 'This challenge no longer exists.',
             ),
             ChallengeDetailState.error => ErrorStateWidget(
               message: viewModel.errorMessage ?? 'Something went wrong.',

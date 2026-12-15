@@ -7,6 +7,8 @@ import 'package:uuid/uuid.dart';
 
 import '../../app/session/player_session.dart';
 import '../../core/errors/app_exception.dart';
+import '../../core/widgets/error_state_widget.dart';
+import '../../core/widgets/loading_state_widget.dart';
 import '../../domain/models/challenge.dart';
 import '../../domain/models/game_config.dart';
 import '../../domain/models/game_mode.dart';
@@ -214,9 +216,9 @@ class _ChallengePlayScreenState extends State<ChallengePlayScreen> {
   Widget build(BuildContext context) {
     if (_loading) {
       return const Scaffold(
-        body: Center(
+        body: LoadingStateWidget(
           key: Key('challenge-play-loading'),
-          child: CircularProgressIndicator(),
+          message: 'Loading challenge...',
         ),
       );
     }
@@ -224,15 +226,10 @@ class _ChallengePlayScreenState extends State<ChallengePlayScreen> {
     if (error != null) {
       return Scaffold(
         appBar: AppBar(title: const Text('Challenge')),
-        body: Center(
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Text(
-              error,
-              key: const Key('challenge-play-error'),
-              textAlign: TextAlign.center,
-            ),
-          ),
+        body: ErrorStateWidget(
+          key: const Key('challenge-play-error'),
+          message: error,
+          onRetry: () => unawaited(_load()),
         ),
       );
     }

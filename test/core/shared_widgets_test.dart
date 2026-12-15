@@ -48,6 +48,31 @@ void main() {
     expect(find.text('No questions found'), findsOneWidget);
   });
 
+  for (final theme in <String, ThemeData>{
+    'light': AppTheme.light(),
+    'dark': AppTheme.dark(),
+  }.entries) {
+    testWidgets('shared states render in ${theme.key} theme', (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: theme.value,
+          home: const Scaffold(
+            body: Column(
+              children: <Widget>[
+                Expanded(child: LoadingStateWidget(message: 'Loading')),
+                Expanded(child: EmptyStateWidget(message: 'Nothing here')),
+              ],
+            ),
+          ),
+        ),
+      );
+
+      expect(tester.takeException(), isNull);
+      expect(find.text('Loading'), findsOneWidget);
+      expect(find.text('Nothing here'), findsOneWidget);
+    });
+  }
+
   testWidgets('primary button invokes its callback', (tester) async {
     var pressed = false;
     await tester.pumpWidget(

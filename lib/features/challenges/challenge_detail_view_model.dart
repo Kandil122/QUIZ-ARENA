@@ -6,7 +6,7 @@ import '../../domain/models/challenge.dart';
 import '../../domain/models/game_result.dart';
 import '../../domain/repositories/challenge_repository.dart';
 
-enum ChallengeDetailState { loading, ready, error }
+enum ChallengeDetailState { loading, ready, empty, error }
 
 /// One challenge seen by one of its two players. Owner: Member D.
 class ChallengeDetailViewModel extends ChangeNotifier {
@@ -49,7 +49,9 @@ class ChallengeDetailViewModel extends ChangeNotifier {
     try {
       final found = await _challenges.getChallenge(challengeId);
       if (found == null) {
-        _fail('This challenge no longer exists.');
+        _challenge = null;
+        _errorMessage = null;
+        _state = ChallengeDetailState.empty;
       } else if (found.fromUid != viewerUid && found.toUid != viewerUid) {
         _fail('This challenge belongs to other players.');
       } else {

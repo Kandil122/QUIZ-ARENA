@@ -5,12 +5,16 @@ import 'package:provider/provider.dart';
 import '../../core/connectivity/connectivity_service.dart';
 import '../../core/responsive/responsive_layout.dart';
 import '../../core/theme/theme_extensions.dart';
+import '../../domain/repositories/daily_challenge_repository.dart';
 import '../../domain/repositories/pending_score_queue.dart';
+import '../../domain/repositories/profile_repository.dart';
 import '../../features/home/home_screen.dart';
 import '../../features/settings/settings_tab.dart';
 import '../../features/settings/settings_view_model.dart';
 import '../session/player_session.dart';
 import 'route_names.dart';
+
+const String _localPlayerId = 'local-player';
 
 List<GoRoute> coreRoutes({
   required ValueChanged<Brightness> onToggleTheme,
@@ -19,20 +23,33 @@ List<GoRoute> coreRoutes({
   GoRoute(
     path: RouteNames.home,
     name: 'home',
-    builder: (context, state) => HomeScreen(
-      showChallenges: !context.watch<PlayerSession>().isGuest,
-      connectivityService: context.read<ConnectivityService>(),
-      pendingScoreCount: context.read<PendingScoreQueue>().watchPendingCount(),
-      onToggleTheme: onToggleTheme,
-      onOpenSettings: () => context.push(RouteNames.settings),
-      onSelectMode: (mode) =>
-          context.push(RouteNames.gameSetupPath(mode: mode.name)),
-      onOpenDailyChallenge: () => context.push(RouteNames.dailyChallenge),
-      onOpenSetup: () => context.push(RouteNames.gameSetupPath()),
-      onOpenPacks: () => context.push(RouteNames.packs),
-      onOpenLeaderboard: () => context.push(RouteNames.leaderboard),
-      onOpenProfile: () => context.push(RouteNames.profilePath()),
-    ),
+    builder: (context, state) {
+      final session = context.watch<PlayerSession>();
+      return HomeScreen(
+        showChallenges: !session.isGuest,
+        connectivityService: context.read<ConnectivityService>(),
+        dailyChallenges: context.read<DailyChallengeRepository>(),
+        profiles: context.read<ProfileRepository>(),
+        playerId: session.user?.uid ?? _localPlayerId,
+        canCompete: session.canCompete,
+        pendingScoreCount: context
+            .read<PendingScoreQueue>()
+            .watchPendingCount(),
+        onToggleTheme: onToggleTheme,
+        onOpenSettings: () => context.push(RouteNames.settings),
+        onSelectMode: (mode) =>
+            context.push(RouteNames.gameSetupPath(mode: mode.name)),
+        onOpenDailyChallenge: () async {
+          await context.push(RouteNames.dailyChallenge);
+        },
+        onOpenChallenges: () =>
+            context.push(RouteNames.profilePath(tab: 'challenges')),
+        onOpenSetup: () => context.push(RouteNames.gameSetupPath()),
+        onOpenPacks: () => context.push(RouteNames.packs),
+        onOpenLeaderboard: () => context.push(RouteNames.leaderboard),
+        onOpenProfile: () => context.push(RouteNames.profilePath()),
+      );
+    },
   ),
   GoRoute(
     path: RouteNames.settings,

@@ -5,7 +5,7 @@ import '../../domain/models/match.dart';
 import '../../domain/models/match_answer.dart';
 import '../../domain/repositories/match_repository.dart';
 
-enum ResultsLoadState { loading, ready, error }
+enum ResultsLoadState { loading, ready, empty, error }
 
 /// One player's numbers on the Results screen.
 class PlayerSummary {
@@ -100,8 +100,9 @@ class ResultsViewModel extends ChangeNotifier {
     try {
       final detail = await _repository.getMatchDetail(matchId);
       if (detail == null) {
-        _errorMessage = 'This game could not be found.';
-        _loadState = ResultsLoadState.error;
+        _detail = null;
+        _errorMessage = null;
+        _loadState = ResultsLoadState.empty;
       } else {
         _detail = detail;
         _players = _summarize(detail);
