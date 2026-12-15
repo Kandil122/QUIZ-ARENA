@@ -9,8 +9,8 @@ import '../../../domain/models/match.dart';
 import '../profile_view_model.dart';
 import 'state_message.dart';
 
-/// The player's finished games, newest first. Opening a game's review is
-/// added in D-16 (#64) through [onOpenMatch].
+/// The player's finished games, newest first. Tapping one opens its
+/// Results review through [onOpenMatch] (D-16).
 class ProfileHistoryTab extends StatelessWidget {
   const ProfileHistoryTab({
     required this.viewModel,
