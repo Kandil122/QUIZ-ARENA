@@ -3,6 +3,7 @@ import '../../domain/models/match.dart';
 import '../../domain/models/match_answer.dart';
 import '../../domain/models/pending_score.dart';
 import '../../domain/models/player.dart';
+import '../../domain/models/profile_stats.dart';
 import '../../domain/repositories/match_repository.dart';
 import '../../domain/repositories/pending_score_queue.dart';
 import 'fake_local_data.dart';
@@ -83,10 +84,14 @@ class FakeMatchRepository implements MatchRepository {
         if (answer.isCorrect) correct[key] = (correct[key] ?? 0) + 1;
       }
     }
+    final names = <int, String>{
+      for (final category in fakeCachedCategories) category.id: category.name,
+    };
     final stats = <CategoryAccuracy>[
       for (final key in answered.keys)
         CategoryAccuracy(
           categoryId: key,
+          categoryName: names[key],
           answered: answered[key]!,
           correct: correct[key] ?? 0,
         ),
@@ -97,6 +102,44 @@ class FakeMatchRepository implements MatchRepository {
       return a.categoryId!.compareTo(b.categoryId!);
     });
     return stats;
+  }
+
+  @override
+  Future<List<WeeklyGames>> getGamesPerWeek(
+    String playerId, {
+    int weeks = 8,
+    DateTime? now,
+  }) async {
+    final bounds = WeeklyGames.boundaries(now ?? DateTime.now(), weeks);
+    return <WeeklyGames>[
+      for (var i = 0; i < weeks; i++)
+        WeeklyGames(
+          weekStart: bounds[i],
+          games: _matches.values
+              .where(
+                (m) =>
+                    m.playerId == playerId &&
+                    !m.finishedAt.isBefore(bounds[i]) &&
+                    m.finishedAt.isBefore(bounds[i + 1]),
+              )
+              .length,
+        ),
+    ];
+  }
+
+  @override
+  Future<AnswerTimeStats> getAnswerTimeStats(String playerId) async {
+    var answered = 0;
+    var totalMs = 0;
+    for (final answers in _answers.values) {
+      for (final answer in answers) {
+        if (answer.playerId != playerId || answer.skipped) continue;
+        answered++;
+        totalMs += answer.timeTakenMs;
+      }
+    }
+    if (answered == 0) return AnswerTimeStats.empty;
+    return AnswerTimeStats(answered: answered, averageMs: totalMs / answered);
   }
 
   void _store(Match match, List<MatchAnswer> answers, List<Player> players) {

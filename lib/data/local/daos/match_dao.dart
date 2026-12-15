@@ -1,6 +1,7 @@
 import 'package:sqflite_sqlcipher/sqlite_api.dart';
 
 import '../../../domain/models/match.dart';
+import '../../../domain/models/profile_stats.dart';
 import 'storage_guard.dart';
 
 /// Reads and writes the `matches` table. Owner: Member C (C-07, #40).
@@ -61,6 +62,48 @@ class MatchDao {
       <Object>[playerId],
     );
     return rows.first['n']! as int;
+  });
+
+  /// Games per week (C-14). [weeks] is the number of weeks; the SQL has
+  /// one `(?, ?)` pair per week. Every week is a range seek on
+  /// `idx_matches_player_finished (player_id = ? AND finished_at >= ? AND
+  /// finished_at < ?)`, and `COUNT(m.finished_at)` keeps it covered by
+  /// that index, so no match row is loaded.
+  static String gamesPerWeekSql(int weeks) =>
+      '''
+WITH weeks(week_start, week_end) AS (
+  VALUES ${List.filled(weeks, '(?, ?)').join(', ')}
+)
+SELECT w.week_start         AS week_start,
+       COUNT(m.finished_at) AS games
+FROM weeks w
+LEFT JOIN $table m
+  ON m.player_id = ?
+ AND m.finished_at >= w.week_start
+ AND m.finished_at <  w.week_end
+GROUP BY w.week_start
+ORDER BY w.week_start''';
+
+  /// How many matches [playerId] finished in each week between
+  /// consecutive [boundaries] (build them with `WeeklyGames.boundaries`),
+  /// oldest first, in one query. Weeks without games are returned with 0.
+  Future<List<WeeklyGames>> gamesPerWeek(
+    String playerId,
+    List<DateTime> boundaries,
+  ) => guardStorage(() async {
+    if (boundaries.length < 2) return const <WeeklyGames>[];
+    final weeks = boundaries.length - 1;
+    final rows = await _db.rawQuery(gamesPerWeekSql(weeks), <Object>[
+      for (var i = 0; i < weeks; i++) ...<int>[
+        boundaries[i].millisecondsSinceEpoch,
+        boundaries[i + 1].millisecondsSinceEpoch,
+      ],
+      playerId,
+    ]);
+    return <WeeklyGames>[
+      for (var i = 0; i < weeks; i++)
+        WeeklyGames(weekStart: boundaries[i], games: rows[i]['games']! as int),
+    ];
   });
 
   /// Every player's totals in match [matchId], built from `match_answers`,
