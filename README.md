@@ -62,6 +62,16 @@ powershell -ExecutionPolicy Bypass -File scripts\check_style.ps1
 `check_style.ps1` rejects hard-coded colours (`Colors.`, `Color(0x…)`) and literal `TextStyle(` inside `lib/features/`.
 Colours, text styles and spacing must come from the theme.
 
+To build and install the debug APK on a connected Android device and run the
+unit/widget tests with a timestamped log:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\auto_test.ps1
+```
+
+Choose a device explicitly with `-DeviceId <adb-serial>` if multiple devices
+are connected. Logs are written to `logs/unit_<timestamp>.log`.
+
 ## Project structure (MVVM)
 
 ```
