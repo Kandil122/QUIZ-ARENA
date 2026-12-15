@@ -18,6 +18,7 @@ import 'package:quiz_arena/data/repositories/fake_local_data.dart';
 import 'package:quiz_arena/features/leaderboard_profile/leaderboard_view.dart';
 import 'package:quiz_arena/features/leaderboard_profile/profile_view.dart';
 import 'package:quiz_arena/features/question/challenge_play_screen.dart';
+import 'package:quiz_arena/features/question/daily_challenge_screen.dart';
 import 'package:quiz_arena/features/settings/settings_view_model.dart';
 import 'package:quiz_arena/features/splash_auth/auth_view.dart';
 import 'package:quiz_arena/features/splash_auth/splash_view.dart';
@@ -161,7 +162,7 @@ void main() {
     final routes = <String, Finder>{
       RouteNames.auth: find.byType(AuthView),
       RouteNames.home: find.text('Choose a game mode'),
-      RouteNames.dailyChallenge: find.text('Daily challenge placeholder'),
+      RouteNames.dailyChallenge: find.byType(DailyChallengeScreen),
       RouteNames.challengePath('challenge-1'): find.byType(ChallengePlayScreen),
       RouteNames.packs: find.text('Quick Maths'),
       RouteNames.packDetailPath('science'): find.text(

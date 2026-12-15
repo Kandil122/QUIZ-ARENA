@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:provider/provider.dart';
 import 'package:provider/single_child_widget.dart';
 
@@ -7,6 +8,8 @@ import '../../core/connectivity/connectivity_service.dart';
 import '../../core/errors/app_exception.dart';
 import '../../data/local/app_database.dart';
 import '../../data/local/daos/question_cache_dao_impl.dart';
+import '../../data/repositories/daily_challenge_repository_impl.dart';
+import '../../data/repositories/fake_daily_challenge_repository.dart';
 import '../../data/repositories/fake_local_data.dart';
 import '../../data/repositories/fake_match_repository.dart';
 import '../../data/repositories/fake_pack_repository.dart';
@@ -19,6 +22,7 @@ import '../../data/sync/pending_uploader.dart';
 import '../../data/sync/sync_service.dart';
 import '../../domain/models/pending_score.dart';
 import '../../domain/repositories/challenge_repository.dart';
+import '../../domain/repositories/daily_challenge_repository.dart';
 import '../../domain/repositories/leaderboard_repository.dart';
 import '../../domain/repositories/match_repository.dart';
 import '../../domain/repositories/pack_repository.dart';
@@ -26,6 +30,7 @@ import '../../domain/repositories/pending_score_queue.dart';
 import '../../domain/repositories/profile_repository.dart';
 import '../../domain/repositories/question_cache_dao.dart';
 import '../../domain/repositories/shared_pack_remote.dart';
+import '../../domain/repositories/trivia_repository.dart';
 import '../session/player_session.dart';
 import 'provider_bindings.dart';
 
@@ -127,3 +132,26 @@ List<SingleChildWidget> dataProviders({
   ...(useFakes ? _dataFakes() : _dataReal()),
   ...bindings.select(useFakes: useFakes),
 ];
+
+/// C-16: the daily challenge. It needs [TriviaRepository] from the game
+/// providers, so `buildAppProviders` adds it after them.
+List<SingleChildWidget> dailyChallengeProviders({required bool useFakes}) =>
+    <SingleChildWidget>[
+      Provider<DailyChallengeRepository>(
+        create: (context) {
+          if (useFakes) {
+            return FakeDailyChallengeRepository(
+              trivia: context.read<TriviaRepository>(),
+              matches: context.read<MatchRepository>(),
+            );
+          }
+          final session = context.read<PlayerSession>();
+          return DailyChallengeRepositoryImpl(
+            firestore: FirebaseFirestore.instance,
+            trivia: context.read<TriviaRepository>(),
+            database: AppDatabase.instance,
+            currentUid: () => session.user?.uid,
+          );
+        },
+      ),
+    ];

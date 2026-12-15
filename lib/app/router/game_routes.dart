@@ -17,6 +17,7 @@ import '../../features/game_setup/game_setup_screen.dart';
 import '../../features/game_setup/game_setup_view_model.dart';
 import '../../features/game_shared/results_link.dart';
 import '../../features/question/challenge_play_screen.dart';
+import '../../features/question/daily_challenge_screen.dart';
 import '../../features/question/game_view_model.dart';
 import '../../features/question/question_screen.dart';
 import '../../features/question/question_voice.dart';
@@ -27,7 +28,6 @@ import '../../services/notifications/reminder_scheduler.dart';
 import '../../services/voice/speech_service.dart';
 import '../../services/voice/tts_service.dart';
 import '../session/player_session.dart';
-import 'core_routes.dart';
 import 'route_names.dart';
 
 /// Used when the Question route is opened without a config.
@@ -144,10 +144,16 @@ List<GoRoute> gameRoutes({
   GoRoute(
     path: RouteNames.dailyChallenge,
     name: 'dailyChallenge',
-    builder: (context, state) => PlaceholderScreen(
-      title: 'Daily challenge',
-      onToggleTheme: onToggleTheme,
-    ),
+    // C-16: today's shared question set, once per day.
+    builder: (context, state) {
+      final ownerId = context.read<PlayerSession>().user?.uid ?? _localPlayerId;
+      return DailyChallengeScreen(
+        key: ValueKey<String>('daily-challenge-$ownerId'),
+        ownerId: ownerId,
+        onToggleTheme: onToggleTheme,
+        autoRead: settingsViewModel?.settings.voiceEnabled ?? false,
+      );
+    },
   ),
   GoRoute(
     path: RouteNames.challenge,

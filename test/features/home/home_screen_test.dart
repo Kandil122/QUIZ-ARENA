@@ -18,6 +18,7 @@ import 'package:quiz_arena/features/game_setup/game_setup_screen.dart';
 import 'package:quiz_arena/features/home/home_screen.dart';
 import 'package:quiz_arena/features/leaderboard_profile/leaderboard_view.dart';
 import 'package:quiz_arena/features/leaderboard_profile/profile_view.dart';
+import 'package:quiz_arena/features/question/daily_challenge_screen.dart';
 import 'package:quiz_arena/features/settings/settings_view_model.dart';
 
 void main() {
@@ -128,7 +129,7 @@ void main() {
 
     await tester.tap(find.text('Play challenge'));
     await tester.pumpAndSettle();
-    expect(find.text('Daily challenge placeholder'), findsOneWidget);
+    expect(find.byType(DailyChallengeScreen), findsOneWidget);
     expect(find.byType(BackButton), findsOneWidget);
     await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();
