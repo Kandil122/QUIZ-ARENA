@@ -9,6 +9,7 @@ import 'package:quiz_arena/domain/repositories/challenge_repository.dart';
 import 'package:quiz_arena/domain/repositories/leaderboard_repository.dart';
 import 'package:quiz_arena/domain/repositories/profile_repository.dart';
 import 'package:quiz_arena/domain/repositories/shared_pack_remote.dart';
+import 'package:quiz_arena/services/notifications/challenge_notifier.dart';
 import 'package:quiz_arena/services/notifications/notification_service.dart';
 
 void main() {
@@ -54,7 +55,7 @@ void main() {
       useFakes: false,
       bindings: const ProviderBindings.empty(),
     );
-    expect(providers, hasLength(7));
+    expect(providers, hasLength(8));
     expect(providers[0], isA<Provider<AuthRepository>>());
     expect(providers[1], isA<Provider<ProfileRepository>>());
     expect(providers[2], isA<Provider<LeaderboardRepository>>());
@@ -62,5 +63,6 @@ void main() {
     expect(providers[4], isA<Provider<SharedPackRemote>>());
     expect(providers[5], isA<ChangeNotifierProvider<PlayerSession>>());
     expect(providers[6], isA<ChangeNotifierProvider<NotificationService>>());
+    expect(providers[7], isA<Provider<ChallengeNotifier>>());
   });
 }
