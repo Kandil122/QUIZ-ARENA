@@ -5,10 +5,12 @@ import 'package:provider/provider.dart';
 import '../../app/router/route_names.dart';
 import '../../core/responsive/responsive_layout.dart';
 import '../../domain/models/match.dart';
+import '../../services/voice/command_parser.dart';
 import '../challenges/challenge_builder.dart';
 import '../game_shared/game_status_views.dart';
 import '../game_shared/game_theme.dart';
 import '../game_shared/theme_toggle_button.dart';
+import '../game_shared/voice_mic_button.dart';
 import '../game_shared/wide_fallback.dart';
 import 'results_view_model.dart';
 import 'widgets/player_selector.dart';
@@ -40,10 +42,45 @@ class ResultsScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Results'),
-        actions: <Widget>[ThemeToggleButton(onToggleTheme: onToggleTheme)],
+        actions: <Widget>[
+          VoiceMicButton(commands: _voiceCommands(context, viewModel)),
+          ThemeToggleButton(onToggleTheme: onToggleTheme),
+        ],
       ),
       body: SafeArea(child: _buildBody(context, viewModel)),
     );
+  }
+
+  bool _canChallenge(ResultsViewModel viewModel) =>
+      showChallenges &&
+      onChallenge != null &&
+      ChallengeBuilder.canChallenge(viewModel.match);
+
+  /// B-15: what the player can say on Results: play again, challenge a
+  /// friend or go home.
+  List<VoiceCommand> _voiceCommands(
+    BuildContext context,
+    ResultsViewModel viewModel,
+  ) {
+    final ready = viewModel.loadState == ResultsLoadState.ready;
+    return <VoiceCommand>[
+      VoiceCommand(
+        phrases: const <String>['play again'],
+        action: () => context.go(RouteNames.gameSetup),
+      ),
+      VoiceCommand(
+        phrases: const <String>['challenge a friend', 'challenge'],
+        action: () {
+          if (ready && _canChallenge(viewModel)) {
+            onChallenge?.call(viewModel.match);
+          }
+        },
+      ),
+      VoiceCommand(
+        phrases: const <String>['home'],
+        action: () => context.go(RouteNames.home),
+      ),
+    ];
   }
 
   Widget _buildBody(BuildContext context, ResultsViewModel viewModel) {
@@ -62,10 +99,7 @@ class ResultsScreen extends StatelessWidget {
           onChallenge: () => onChallenge?.call(viewModel.match),
           onHome: () => context.go(RouteNames.home),
           // Only games one player finished alone can be sent (D-13).
-          showChallenges:
-              showChallenges &&
-              onChallenge != null &&
-              ChallengeBuilder.canChallenge(viewModel.match),
+          showChallenges: _canChallenge(viewModel),
         );
         final phone = sections.phone(context);
         return ResponsiveLayout(

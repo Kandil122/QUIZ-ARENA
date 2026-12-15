@@ -5,9 +5,11 @@ import 'package:provider/provider.dart';
 import '../../app/router/route_names.dart';
 import '../../core/responsive/responsive_layout.dart';
 import '../../domain/models/game_config.dart';
+import '../../services/voice/command_parser.dart';
 import '../game_shared/game_status_views.dart';
 import '../game_shared/game_theme.dart';
 import '../game_shared/theme_toggle_button.dart';
+import '../game_shared/voice_mic_button.dart';
 import '../game_shared/wide_fallback.dart';
 import 'game_setup_view_model.dart';
 import 'widgets/setup_sections.dart';
@@ -25,10 +27,50 @@ class GameSetupScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Game setup'),
-        actions: <Widget>[ThemeToggleButton(onToggleTheme: onToggleTheme)],
+        actions: <Widget>[
+          VoiceMicButton(commands: _voiceCommands(context, viewModel)),
+          ThemeToggleButton(onToggleTheme: onToggleTheme),
+        ],
       ),
       body: SafeArea(child: _buildBody(context, viewModel)),
     );
+  }
+
+  /// B-15: what the player can say on Game Setup: start, a difficulty or
+  /// the name of a category.
+  List<VoiceCommand> _voiceCommands(
+    BuildContext context,
+    GameSetupViewModel viewModel,
+  ) {
+    final commands = <VoiceCommand>[
+      VoiceCommand(
+        phrases: const <String>['start', 'start game'],
+        action: () {
+          if (viewModel.canStart) _start(context, viewModel.buildConfig());
+        },
+      ),
+      VoiceCommand(
+        phrases: const <String>['easy'],
+        action: () => viewModel.selectDifficulty('easy'),
+      ),
+      VoiceCommand(
+        phrases: const <String>['medium'],
+        action: () => viewModel.selectDifficulty('medium'),
+      ),
+      VoiceCommand(
+        phrases: const <String>['hard'],
+        action: () => viewModel.selectDifficulty('hard'),
+      ),
+    ];
+    for (final category in viewModel.categories) {
+      commands.add(
+        VoiceCommand(
+          phrases: <String>[category.name],
+          action: () => viewModel.selectCategory(category.id),
+        ),
+      );
+    }
+    return commands;
   }
 
   Widget _buildBody(BuildContext context, GameSetupViewModel viewModel) {

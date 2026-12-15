@@ -5,6 +5,8 @@ import '../../core/connectivity/offline_banner.dart';
 import '../../core/responsive/responsive_layout.dart';
 import '../../core/theme/theme_extensions.dart';
 import '../../domain/models/game_mode.dart';
+import '../../services/voice/command_parser.dart';
+import '../game_shared/voice_mic_button.dart';
 
 const int _fakeDailyQuestionCount = 10;
 const int _fakeStreakDays = 4;
@@ -39,6 +41,28 @@ class HomeScreen extends StatelessWidget {
   final VoidCallback onOpenLeaderboard;
   final VoidCallback onOpenProfile;
 
+  /// B-15: what the player can say on the Home screen.
+  List<VoiceCommand> _voiceCommands() => <VoiceCommand>[
+    VoiceCommand(
+      phrases: const <String>['play solo', 'solo'],
+      action: () => onSelectMode(GameMode.solo),
+    ),
+    VoiceCommand(
+      phrases: const <String>['pass and play'],
+      action: () => onSelectMode(GameMode.passAndPlay),
+    ),
+    VoiceCommand(
+      phrases: const <String>['daily challenge', 'daily'],
+      action: onOpenDailyChallenge,
+    ),
+    VoiceCommand(
+      phrases: const <String>['leaderboard'],
+      action: onOpenLeaderboard,
+    ),
+    VoiceCommand(phrases: const <String>['packs'], action: onOpenPacks),
+    VoiceCommand(phrases: const <String>['profile'], action: onOpenProfile),
+  ];
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -48,6 +72,7 @@ class HomeScreen extends StatelessWidget {
       appBar: AppBar(
         title: const Text('Quiz Arena'),
         actions: <Widget>[
+          VoiceMicButton(commands: _voiceCommands()),
           _PendingScoreBadge(counts: pendingScoreCount),
           IconButton(
             tooltip: 'Settings',

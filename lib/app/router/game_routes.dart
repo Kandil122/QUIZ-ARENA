@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
+import 'package:provider/single_child_widget.dart';
 
 import '../../domain/models/game_config.dart';
 import '../../domain/models/game_mode.dart';
@@ -15,11 +16,16 @@ import '../../features/challenges/widgets/send_challenge_sheet.dart';
 import '../../features/game_setup/game_setup_screen.dart';
 import '../../features/game_setup/game_setup_view_model.dart';
 import '../../features/game_shared/results_link.dart';
+import '../../features/question/challenge_play_screen.dart';
 import '../../features/question/game_view_model.dart';
 import '../../features/question/question_screen.dart';
+import '../../features/question/question_voice.dart';
 import '../../features/results/results_screen.dart';
 import '../../features/results/results_view_model.dart';
+import '../../features/settings/settings_view_model.dart';
 import '../../services/notifications/reminder_scheduler.dart';
+import '../../services/voice/speech_service.dart';
+import '../../services/voice/tts_service.dart';
 import '../session/player_session.dart';
 import 'core_routes.dart';
 import 'route_names.dart';
@@ -36,6 +42,7 @@ const String _localPlayerId = 'local-player';
 
 List<GoRoute> gameRoutes({
   required ValueChanged<Brightness> onToggleTheme,
+  SettingsViewModel? settingsViewModel,
 }) => <GoRoute>[
   GoRoute(
     path: RouteNames.gameSetup,
@@ -67,29 +74,47 @@ List<GoRoute> gameRoutes({
     builder: (context, state) {
       final extra = state.extra;
       final config = extra is GameConfig ? extra : _defaultConfig;
-      return ChangeNotifierProvider<GameViewModel>(
-        create: (context) {
-          final session = context.read<PlayerSession>();
-          final reminders = context.read<ReminderScheduler?>();
-          final uid = session.user?.uid;
-          final isGuest = !session.canCompete;
-          final viewModel = GameViewModel(
-            trivia: context.read<TriviaRepository>(),
-            matches: context.read<MatchRepository>(),
-            packs: context.read<PackRepository>(),
-            profiles: context.read<ProfileRepository>(),
-            config: config,
-            ownerId: session.user?.uid ?? _localPlayerId,
-            canCompete: session.canCompete,
-            // D-15.3: streak and streak warning after every finished game.
-            onSaved: (_) => unawaited(
-              reminders?.onMatchFinished(uid: uid, isGuest: isGuest),
+      return MultiProvider(
+        providers: <SingleChildWidget>[
+          ChangeNotifierProvider<GameViewModel>(
+            create: (context) {
+              final session = context.read<PlayerSession>();
+              final reminders = context.read<ReminderScheduler?>();
+              final uid = session.user?.uid;
+              final isGuest = !session.canCompete;
+              final viewModel = GameViewModel(
+                trivia: context.read<TriviaRepository>(),
+                matches: context.read<MatchRepository>(),
+                packs: context.read<PackRepository>(),
+                profiles: context.read<ProfileRepository>(),
+                config: config,
+                ownerId: session.user?.uid ?? _localPlayerId,
+                canCompete: session.canCompete,
+                // D-15.3: streak and streak warning after every game.
+                onSaved: (_) => unawaited(
+                  reminders?.onMatchFinished(uid: uid, isGuest: isGuest),
+                ),
+              );
+              viewModel.load();
+              return viewModel;
+            },
+          ),
+          // B-12 and B-13: reads the question and listens to the answer.
+          ChangeNotifierProvider<QuestionVoice>(
+            create: (context) => QuestionVoice(
+              tts: context.read<TtsService>(),
+              speech: context.read<SpeechService>(),
+              game: context.read<GameViewModel>(),
+              autoRead: settingsViewModel?.settings.voiceEnabled ?? false,
             ),
-          );
-          viewModel.load();
-          return viewModel;
-        },
-        child: QuestionScreen(onToggleTheme: onToggleTheme),
+          ),
+        ],
+        child: Builder(
+          builder: (context) => QuestionScreen(
+            onToggleTheme: onToggleTheme,
+            voice: context.read<QuestionVoice>(),
+          ),
+        ),
       );
     },
   ),
@@ -127,11 +152,16 @@ List<GoRoute> gameRoutes({
   GoRoute(
     path: RouteNames.challenge,
     name: 'challenge',
-    builder: (context, state) => PlaceholderScreen(
-      title:
-          'Challenge ${state.pathParameters[RouteParamKeys.challengeId] ?? ''}',
-      onToggleTheme: onToggleTheme,
-    ),
+    builder: (context, state) {
+      final challengeId =
+          state.pathParameters[RouteParamKeys.challengeId] ?? '';
+      return ChallengePlayScreen(
+        key: ValueKey<String>('challenge-play-$challengeId'),
+        challengeId: challengeId,
+        onToggleTheme: onToggleTheme,
+        autoRead: settingsViewModel?.settings.voiceEnabled ?? false,
+      );
+    },
   ),
 ];
 

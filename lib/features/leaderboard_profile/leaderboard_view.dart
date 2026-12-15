@@ -5,6 +5,8 @@ import '../../core/responsive/breakpoints.dart';
 import '../../core/theme/theme_extensions.dart';
 import '../../domain/repositories/auth_repository.dart';
 import '../../domain/repositories/leaderboard_repository.dart';
+import '../../services/voice/command_parser.dart';
+import '../game_shared/voice_mic_button.dart';
 import 'leaderboard_view_model.dart';
 import 'widgets/leaderboard_list.dart';
 
@@ -97,6 +99,28 @@ class _LeaderboardViewState extends State<LeaderboardView> {
             key: const Key('leaderboard-phone'),
             appBar: AppBar(
               title: const Text('Leaderboards'),
+              actions: <Widget>[
+                // B-15: "global" and "weekly" open the two tabs.
+                Builder(
+                  builder: (context) {
+                    final tabs = DefaultTabController.of(context);
+                    const globalTab = 0;
+                    const weeklyTab = 1;
+                    return VoiceMicButton(
+                      commands: <VoiceCommand>[
+                        VoiceCommand(
+                          phrases: const <String>['global', 'all time'],
+                          action: () => tabs.animateTo(globalTab),
+                        ),
+                        VoiceCommand(
+                          phrases: const <String>['weekly', 'this week'],
+                          action: () => tabs.animateTo(weeklyTab),
+                        ),
+                      ],
+                    );
+                  },
+                ),
+              ],
               bottom: TabBar(
                 tabs: <Widget>[
                   const Tab(

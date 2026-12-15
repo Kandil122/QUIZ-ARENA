@@ -55,6 +55,7 @@ class GameViewModel extends ChangeNotifier {
     required this.canCompete,
     this._clock = const GameClock(),
     this._onSaved,
+    this.fixedQuestions,
   });
 
   /// The timer turns to its warning colour at this many seconds or less.
@@ -71,6 +72,10 @@ class GameViewModel extends ChangeNotifier {
   final ValueChanged<Match>? _onSaved;
 
   final GameConfig config;
+
+  /// A friend challenge brings its own questions. When this is not null,
+  /// the game plays exactly these questions and loads nothing (B-14).
+  final List<Question>? fixedQuestions;
 
   /// The id of the player who owns this phone (their Firebase uid).
   final String ownerId;
@@ -106,14 +111,15 @@ class GameViewModel extends ChangeNotifier {
     _scoreId = null;
     _notify();
     try {
-      final all = await _fetchQuestions();
+      final fixed = fixedQuestions;
+      final all = fixed ?? await _fetchQuestions();
 
-      // A pack is played completely. Other games use the chosen amount.
-      // The questions after them are spares, one for each player, that
-      // the Skip button uses.
+      // A pack or a challenge is played completely. Other games use the
+      // chosen amount. The questions after them are spares, one for each
+      // player, that the Skip button uses.
       var main = all;
       var spares = <Question>[];
-      if (config.packId == null) {
+      if (fixed == null && config.packId == null) {
         main = all.take(config.amount).toList();
         spares = all.skip(main.length).take(config.playerNames.length).toList();
       }
