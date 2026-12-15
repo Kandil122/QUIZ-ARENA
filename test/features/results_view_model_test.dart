@@ -7,6 +7,7 @@ import 'package:quiz_arena/domain/models/match.dart';
 import 'package:quiz_arena/domain/models/match_answer.dart';
 import 'package:quiz_arena/domain/models/pending_score.dart';
 import 'package:quiz_arena/domain/models/player.dart';
+import 'package:quiz_arena/domain/models/profile_stats.dart';
 import 'package:quiz_arena/domain/repositories/match_repository.dart';
 import 'package:quiz_arena/features/results/results_view_model.dart';
 
@@ -21,6 +22,17 @@ class _FailingMatchRepository implements MatchRepository {
   @override
   Future<List<CategoryAccuracy>> getAccuracyStats(String playerId) async =>
       const <CategoryAccuracy>[];
+
+  @override
+  Future<List<WeeklyGames>> getGamesPerWeek(
+    String playerId, {
+    int weeks = 8,
+    DateTime? now,
+  }) async => const <WeeklyGames>[];
+
+  @override
+  Future<AnswerTimeStats> getAnswerTimeStats(String playerId) async =>
+      AnswerTimeStats.empty;
 
   @override
   Future<List<Match>> getHistory(

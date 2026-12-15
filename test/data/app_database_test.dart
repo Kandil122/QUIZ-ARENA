@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:quiz_arena/data/local/app_database.dart';
 import 'package:quiz_arena/data/local/migrations/migration_v1.dart';
+import 'package:quiz_arena/data/local/migrations/migration_v2.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 void main() {
@@ -37,20 +38,23 @@ void main() {
       expect(await namesOf('table'), AppDatabase.tableNames.toSet());
     });
 
-    test('creates the 10 explicit indexes', () async {
-      expect(await namesOf('index'), <String>{
-        'idx_cached_questions_category_used',
-        'idx_match_answers_match_id',
-        'idx_match_answers_player_id',
-        'idx_matches_player_finished',
-        'idx_matches_category_id',
-        'idx_matches_pack_id',
-        'idx_pending_scores_status',
-        'ux_pending_scores_score_id',
-        'idx_pending_scores_match_id',
-        'idx_pending_scores_uid',
-      });
-    });
+    test(
+      'creates the 10 explicit indexes (v3 swaps the player index)',
+      () async {
+        expect(await namesOf('index'), <String>{
+          'idx_cached_questions_category_used',
+          'idx_match_answers_match_id',
+          'idx_match_answers_player_stats',
+          'idx_matches_player_finished',
+          'idx_matches_category_id',
+          'idx_matches_pack_id',
+          'idx_pending_scores_status',
+          'ux_pending_scores_score_id',
+          'idx_pending_scores_match_id',
+          'idx_pending_scores_uid',
+        });
+      },
+    );
 
     test('sets user_version to the latest version', () async {
       final rows = await db.rawQuery('PRAGMA user_version');
@@ -286,7 +290,7 @@ void main() {
         addTearDown(upgraded.close);
         final db2 = await upgraded.database;
 
-        expect(await db2.getVersion(), 2);
+        expect(await db2.getVersion(), AppDatabase.version);
         final row = (await db2.query('pending_scores')).single;
         expect(row['kind'], 'score');
         expect(row['payload'], isNull);
@@ -294,6 +298,77 @@ void main() {
           () => db2.update('pending_scores', {'kind': 'gift'}),
           throwsA(isA<DatabaseException>()),
         );
+      },
+    );
+  });
+
+  group('migration v3 (C-14)', () {
+    test(
+      'an upgrade from version 2 swaps the player index and keeps answers',
+      () async {
+        final dir = await Directory.systemTemp.createTemp('quiz_arena_v2_');
+        addTearDown(() => dir.delete(recursive: true));
+        final path = p.join(dir.path, AppDatabase.fileName);
+
+        final v2 = await databaseFactoryFfi.openDatabase(
+          path,
+          options: OpenDatabaseOptions(
+            version: 2,
+            onCreate: (db, _) async {
+              for (final statement in <String>[
+                ...migrationV1,
+                ...migrationV2,
+              ]) {
+                await db.execute(statement);
+              }
+            },
+          ),
+        );
+        await v2.insert('players', {
+          'id': 'uid-1',
+          'nickname': 'Moaz',
+          'created_at': 0,
+        });
+        await v2.insert('matches', {
+          'id': 'm-1',
+          'player_id': 'uid-1',
+          'mode': 'solo',
+          'total_questions': 1,
+          'started_at': 0,
+          'finished_at': 1,
+        });
+        await v2.insert('match_answers', {
+          'match_id': 'm-1',
+          'player_id': 'uid-1',
+          'question_index': 0,
+          'question_id': 'q-1',
+          'question_source': 'api',
+          'question_text': 'Q?',
+          'option_0': 'A',
+          'option_1': 'B',
+          'option_2': 'C',
+          'option_3': 'D',
+          'correct_index': 1,
+          'chosen_index': 1,
+          'is_correct': 1,
+          'time_taken_ms': 1200,
+        });
+        await v2.close();
+
+        final upgraded = AppDatabase(factory: databaseFactoryFfi, path: path);
+        addTearDown(upgraded.close);
+        final db3 = await upgraded.database;
+
+        expect(await db3.getVersion(), 3);
+        final indexes = (await db3.rawQuery(
+          "SELECT name FROM sqlite_master WHERE type = 'index' "
+          "AND tbl_name = 'match_answers' AND name NOT LIKE 'sqlite_%'",
+        )).map((r) => r['name']).toSet();
+        expect(indexes, <String>{
+          'idx_match_answers_match_id',
+          'idx_match_answers_player_stats',
+        });
+        expect(await db3.query('match_answers'), hasLength(1));
       },
     );
   });

@@ -7,6 +7,7 @@ import 'package:quiz_arena/domain/models/game_mode.dart';
 import 'package:quiz_arena/domain/models/match.dart';
 import 'package:quiz_arena/domain/models/match_answer.dart';
 import 'package:quiz_arena/domain/models/pending_score.dart';
+import 'package:quiz_arena/domain/models/profile_stats.dart';
 
 Match _match(String id, DateTime finishedAt) => Match(
   id: id,
@@ -83,6 +84,48 @@ void main() {
       final pack = stats.last;
       expect(pack.answered, 4, reason: 'one pack question was skipped');
       expect(pack.accuracy, closeTo(0.75, 0.001));
+    });
+
+    test('accuracy entries carry the cached category names', () async {
+      final stats = await repository.getAccuracyStats(fakeLocalPlayerId);
+
+      expect(stats.map((s) => s.categoryName), <String?>[
+        'General Knowledge',
+        'Science: Computers',
+        'Geography',
+        null,
+      ]);
+    });
+
+    test('games per week counts all four sample games', () async {
+      final weeks = await repository.getGamesPerWeek(
+        fakeLocalPlayerId,
+        now: DateTime(2026, 12, 15),
+      );
+
+      expect(weeks, hasLength(8));
+      expect(weeks.last.weekStart, DateTime(2026, 12, 14));
+      expect(weeks.fold<int>(0, (sum, w) => sum + w.games), 4);
+      expect(
+        (await repository.getGamesPerWeek(
+          fakeFriendPlayer.id,
+          weeks: 2,
+          now: DateTime(2026, 12, 15),
+        )).map((w) => w.games),
+        <int>[0, 0],
+      );
+    });
+
+    test('average answer time leaves out skipped answers', () async {
+      final stats = await repository.getAnswerTimeStats(fakeLocalPlayerId);
+
+      expect(stats.answered, greaterThan(0));
+      expect(stats.averageMs, greaterThan(0));
+      expect(
+        await FakeMatchRepository(seedHistory: false)
+            .getAnswerTimeStats(fakeLocalPlayerId),
+        AnswerTimeStats.empty,
+      );
     });
   });
 

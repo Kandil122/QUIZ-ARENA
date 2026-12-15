@@ -445,14 +445,24 @@ ALTER TABLE pending_scores ADD COLUMN payload TEXT;
 PRAGMA user_version = 2;
 ```
 
+### 5.2 Migration v3 (C-14)
+`lib/data/local/migrations/migration_v3.dart`. Replaces the plain player index on `match_answers` with a covering index for the Profile statistics, so accuracy per category and average answer time are read from the index without loading the question snapshots in each row. The new index starts with `player_id`, so it still serves the foreign key check on `players`.
+
+```sql
+CREATE INDEX idx_match_answers_player_stats
+  ON match_answers (player_id, skipped, match_id, is_correct, time_taken_ms);
+DROP INDEX idx_match_answers_player_id;
+PRAGMA user_version = 3;
+```
+
 ## 6. Indexes and the queries they serve
 
 | Index | Columns | Query it serves (owner) |
 |---|---|---|
 | `idx_cached_questions_category_used` | `cached_questions(category_id, used)` | `takeUnused`: `WHERE category_id = ? AND used = 0 LIMIT ?`, `countAvailable`, and the per-category reset (A-11, C-09) |
 | `idx_match_answers_match_id` | `match_answers(match_id)` | `getMatchDetail`, Results & Review, per-player totals (B-05, C-08) |
-| `idx_match_answers_player_id` | `match_answers(player_id)` | accuracy stats per player and FK checks on player delete (C-14, D-16) |
-| `idx_matches_player_finished` | `matches(player_id, finished_at)` | `getHistory(playerId, limit)`: `WHERE player_id = ? ORDER BY finished_at DESC LIMIT ?`, games per week (C-08, C-14) |
+| `idx_match_answers_player_stats` (v3, replaces `idx_match_answers_player_id`) | `match_answers(player_id, skipped, match_id, is_correct, time_taken_ms)` | covering index for `getAccuracyStats` (`WHERE player_id = ? AND skipped = 0`, joined to `matches` by PK) and `getAnswerTimeStats`, plus FK checks on player delete (C-14, D-16) |
+| `idx_matches_player_finished` | `matches(player_id, finished_at)` | `getHistory(playerId, limit)`: `WHERE player_id = ? ORDER BY finished_at DESC LIMIT ?`; `getGamesPerWeek`: one covered range seek `player_id = ? AND finished_at >= ? AND finished_at < ?` per week (C-08, C-14) |
 | `idx_matches_category_id`, `idx_matches_pack_id` | FK columns | `SET NULL` on category/pack delete without a full scan |
 | `idx_pending_scores_status` | `pending_scores(status)` | `pending()`, `flush()`, `watchPendingCount()` (C-11, A-12 badge) |
 | `ux_pending_scores_score_id` | **UNIQUE** `pending_scores(score_id)` | `markUploaded(scoreId)` and a hard guarantee that one match is queued once |
