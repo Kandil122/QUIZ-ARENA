@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import 'package:provider/single_child_widget.dart';
 
 import '../../core/connectivity/connectivity_service.dart';
+import '../../core/errors/app_exception.dart';
 import '../../data/local/app_database.dart';
 import '../../data/local/daos/question_cache_dao_impl.dart';
 import '../../data/repositories/fake_local_data.dart';
@@ -22,7 +23,10 @@ import '../../domain/repositories/leaderboard_repository.dart';
 import '../../domain/repositories/match_repository.dart';
 import '../../domain/repositories/pack_repository.dart';
 import '../../domain/repositories/pending_score_queue.dart';
+import '../../domain/repositories/profile_repository.dart';
 import '../../domain/repositories/question_cache_dao.dart';
+import '../../domain/repositories/shared_pack_remote.dart';
+import '../session/player_session.dart';
 import 'provider_bindings.dart';
 
 /// Owner: Member C. In-memory fakes for the local data area.
@@ -83,9 +87,38 @@ List<SingleChildWidget> _dataReal() => <SingleChildWidget>[
     ),
   ),
   Provider<PackRepository>(
-    create: (_) => PackRepositoryImpl(AppDatabase.instance),
+    create: (context) {
+      final session = context.read<PlayerSession>();
+      final profiles = context.read<ProfileRepository>();
+      return PackRepositoryImpl(
+        AppDatabase.instance,
+        // Nullable read: sharing stays off until D-14's remote is provided.
+        sharedPacks: context.read<SharedPackRemote?>(),
+        currentAuthor: () => packAuthorFor(session, profiles),
+      );
+    },
   ),
 ];
+
+/// The signed-in player who shares a pack (C-13). Guests have no profile
+/// and cannot share, but they can still import.
+Future<PackAuthor> packAuthorFor(
+  PlayerSession session,
+  ProfileRepository profiles,
+) async {
+  final user = session.user;
+  if (user == null || user.isGuest) {
+    throw const Auth(
+      'Sign in with your account to share packs. Guests can still import '
+      'them.',
+    );
+  }
+  final profile = await profiles.getProfile(user.uid);
+  if (profile == null) {
+    throw const Auth('Choose a nickname before sharing packs.');
+  }
+  return PackAuthor(uid: user.uid, nickname: profile.nickname);
+}
 
 List<SingleChildWidget> dataProviders({
   required bool useFakes,
