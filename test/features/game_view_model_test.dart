@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show ValueChanged;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:quiz_arena/core/errors/app_exception.dart';
 import 'package:quiz_arena/data/local/app_database.dart';
@@ -112,6 +113,7 @@ GameViewModel _makeViewModel({
   ProfileRepository? profiles,
   bool canCompete = false,
   TriviaRepository? trivia,
+  ValueChanged<Match>? onSaved,
 }) {
   return GameViewModel(
     trivia: trivia ?? StaticTriviaRepository(),
@@ -122,6 +124,7 @@ GameViewModel _makeViewModel({
     ownerId: 'owner-1',
     canCompete: canCompete,
     clock: clock,
+    onSaved: onSaved,
   );
 }
 
@@ -133,6 +136,7 @@ Future<GameViewModel> _loaded(
   ProfileRepository? profiles,
   bool canCompete = false,
   TriviaRepository? trivia,
+  ValueChanged<Match>? onSaved,
 }) async {
   final viewModel = _makeViewModel(
     clock: clock,
@@ -141,6 +145,7 @@ Future<GameViewModel> _loaded(
     profiles: profiles,
     canCompete: canCompete,
     trivia: trivia,
+    onSaved: onSaved,
   );
   await viewModel.load();
   return viewModel;
@@ -498,6 +503,18 @@ void main() {
       expect(viewModel.saveState, SaveState.saved);
       expect(matches.saveCalls, 2);
       expect(queue.all, hasLength(1));
+      viewModel.dispose();
+    });
+
+    test('tells the app once when the game is saved', () async {
+      final saved = <Match>[];
+      final viewModel = await _loaded(_newClock(), onSaved: saved.add);
+
+      await _playSoloGame(viewModel);
+      await viewModel.retrySave();
+
+      expect(saved, hasLength(1));
+      expect(saved.single.id, viewModel.resultsMatchId);
       viewModel.dispose();
     });
 

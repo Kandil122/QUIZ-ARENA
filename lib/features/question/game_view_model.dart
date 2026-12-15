@@ -54,6 +54,7 @@ class GameViewModel extends ChangeNotifier {
     required this.ownerId,
     required this.canCompete,
     this._clock = const GameClock(),
+    this._onSaved,
   });
 
   /// The timer turns to its warning colour at this many seconds or less.
@@ -64,6 +65,10 @@ class GameViewModel extends ChangeNotifier {
   final PackRepository _packs;
   final ProfileRepository _profiles;
   final GameClock _clock;
+
+  /// Called once when the finished game is saved. D uses it for the daily
+  /// streak and to move the streak warning (D-15.3).
+  final ValueChanged<Match>? _onSaved;
 
   final GameConfig config;
 
@@ -423,6 +428,7 @@ class GameViewModel extends ChangeNotifier {
         pendingScore: pendingScore,
       );
       _saveState = SaveState.saved;
+      _onSaved?.call(match);
     } on Conflict {
       // This match is already in the history, so there is nothing to do.
       _saveState = SaveState.saved;
