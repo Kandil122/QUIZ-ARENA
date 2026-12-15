@@ -7,6 +7,7 @@ abstract final class RouteNames {
   static const results = '/game/results';
   static const dailyChallenge = '/game/daily';
   static const challenge = '/game/challenge/:challengeId';
+  static const challengeDetail = '/challenges/:challengeId';
   static const packs = '/packs';
   static const packNew = '/packs/new';
   static const packImport = '/packs/import';
@@ -24,6 +25,9 @@ abstract final class RouteNames {
 
   static String challengePath(String challengeId) =>
       '/game/challenge/${Uri.encodeComponent(challengeId)}';
+
+  static String challengeDetailPath(String challengeId) =>
+      '/challenges/${Uri.encodeComponent(challengeId)}';
 
   static String gameSetupPath({
     String? category,

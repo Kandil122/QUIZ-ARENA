@@ -4,6 +4,8 @@ import 'package:provider/provider.dart';
 
 import '../../app/router/route_names.dart';
 import '../../core/responsive/responsive_layout.dart';
+import '../../domain/models/match.dart';
+import '../challenges/challenge_builder.dart';
 import '../game_shared/game_status_views.dart';
 import '../game_shared/game_theme.dart';
 import '../game_shared/theme_toggle_button.dart';
@@ -20,6 +22,7 @@ class ResultsScreen extends StatelessWidget {
   const ResultsScreen({
     this.onToggleTheme,
     this.showChallenges = true,
+    this.onChallenge,
     super.key,
   });
 
@@ -27,6 +30,9 @@ class ResultsScreen extends StatelessWidget {
 
   /// Guests do not get the challenge button (D-09).
   final bool showChallenges;
+
+  /// Opens D's "Challenge a friend" sheet for the shown match (D-13).
+  final ValueChanged<Match>? onChallenge;
 
   @override
   Widget build(BuildContext context) {
@@ -53,11 +59,13 @@ class ResultsScreen extends StatelessWidget {
         final sections = _Sections(
           viewModel: viewModel,
           onPlayAgain: () => context.go(RouteNames.gameSetup),
-          onChallenge: () => ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Challenges come later.')),
-          ),
+          onChallenge: () => onChallenge?.call(viewModel.match),
           onHome: () => context.go(RouteNames.home),
-          showChallenges: showChallenges,
+          // Only games one player finished alone can be sent (D-13).
+          showChallenges:
+              showChallenges &&
+              onChallenge != null &&
+              ChallengeBuilder.canChallenge(viewModel.match),
         );
         final phone = sections.phone(context);
         return ResponsiveLayout(

@@ -4,15 +4,15 @@ import 'package:intl/intl.dart';
 import '../../../core/theme/theme_extensions.dart';
 import '../../../core/widgets/error_state_widget.dart';
 import '../../../core/widgets/loading_state_widget.dart';
+import '../../../domain/challenge_compare.dart';
 import '../../../domain/models/challenge.dart';
-import '../../../domain/models/game_result.dart';
 import '../profile_view_model.dart';
 import 'state_message.dart';
 
 enum ChallengeBox { received, sent }
 
-/// Friend challenges, split into received and sent. Playing a received
-/// challenge is wired in D-13 (#61) through [onOpenChallenge].
+/// Friend challenges, split into received and sent. Tapping one opens its
+/// detail screen through [onOpenChallenge].
 ///
 /// [box] is held by the profile screen, so the choice survives rotation.
 class ProfileChallengesTab extends StatelessWidget {
@@ -141,19 +141,11 @@ class _ChallengeCard extends StatelessWidget {
     }
     final mine = received ? challenge.toResult! : challenge.fromResult;
     final theirs = received ? challenge.fromResult : challenge.toResult!;
-    final order = _compare(mine, theirs);
-    return order > 0
-        ? _Outcome.won
-        : order < 0
-        ? _Outcome.lost
-        : _Outcome.draw;
-  }
-
-  /// Points, then correct answers, then the faster total time.
-  static int _compare(GameResult a, GameResult b) {
-    if (a.points != b.points) return a.points.compareTo(b.points);
-    if (a.correct != b.correct) return a.correct.compareTo(b.correct);
-    return b.timeTakenMs.compareTo(a.timeTakenMs);
+    return switch (compareChallenge(mine, theirs).outcome) {
+      ChallengeOutcome.win => _Outcome.won,
+      ChallengeOutcome.loss => _Outcome.lost,
+      ChallengeOutcome.tie => _Outcome.draw,
+    };
   }
 
   @override
