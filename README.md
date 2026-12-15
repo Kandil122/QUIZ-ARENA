@@ -70,7 +70,10 @@ powershell -ExecutionPolicy Bypass -File scripts\auto_test.ps1
 ```
 
 Choose a device explicitly with `-DeviceId <adb-serial>` if multiple devices
-are connected. Logs are written to `logs/unit_<timestamp>.log`.
+are connected. Unit, integration and logcat logs are timestamped in `logs/`.
+
+For the complete unit, widget and integration test package, including Firebase
+emulators, adb logcat and the submission ZIP, see [README_TESTS.md](README_TESTS.md).
 
 ## Project structure (MVVM)
 

@@ -32,6 +32,7 @@ class HomeScreen extends StatefulWidget {
     required this.onOpenPacks,
     required this.onOpenLeaderboard,
     required this.onOpenProfile,
+    this.onRetryDailyChallenge,
     super.key,
   });
 
@@ -53,6 +54,7 @@ class HomeScreen extends StatefulWidget {
   final VoidCallback onOpenPacks;
   final VoidCallback onOpenLeaderboard;
   final VoidCallback onOpenProfile;
+  final VoidCallback? onRetryDailyChallenge;
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -208,6 +210,9 @@ class _HomeScreenState extends State<HomeScreen> {
                           radii: radii,
                           spacing: spacing,
                           onTap: () => unawaited(_openDailyChallenge()),
+                          onRetry:
+                              widget.onRetryDailyChallenge ??
+                              () => setState(_refreshData),
                         ),
                       ),
                       SizedBox(width: spacing.md),
@@ -227,6 +232,9 @@ class _HomeScreenState extends State<HomeScreen> {
                     radii: radii,
                     spacing: spacing,
                     onTap: () => unawaited(_openDailyChallenge()),
+                    onRetry:
+                        widget.onRetryDailyChallenge ??
+                        () => setState(_refreshData),
                   ),
                   SizedBox(height: spacing.md),
                   _StreakCard(
@@ -346,12 +354,14 @@ class _DailyChallengeCard extends StatelessWidget {
     required this.radii,
     required this.spacing,
     required this.onTap,
+    required this.onRetry,
   });
 
   final Future<(DailyChallenge, bool)> dailyInfo;
   final AppRadii radii;
   final AppSpacing spacing;
   final VoidCallback onTap;
+  final VoidCallback onRetry;
 
   @override
   Widget build(BuildContext context) => FutureBuilder<(DailyChallenge, bool)>(
@@ -369,6 +379,7 @@ class _DailyChallengeCard extends StatelessWidget {
         isLoading: !snapshot.hasData && !snapshot.hasError,
         unavailable: snapshot.hasError,
         errorMessage: errorMessage,
+        onRetry: onRetry,
       );
     },
   );
@@ -380,6 +391,7 @@ class _DailyChallengeCard extends StatelessWidget {
     required bool isLoading,
     required bool unavailable,
     required String? errorMessage,
+    required VoidCallback onRetry,
   }) {
     final theme = Theme.of(context);
     final details = playedToday
@@ -393,7 +405,7 @@ class _DailyChallengeCard extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         borderRadius: BorderRadius.circular(radii.md),
-        onTap: onTap,
+        onTap: unavailable ? onRetry : onTap,
         child: Padding(
           padding: EdgeInsets.all(spacing.lg),
           child: Column(
@@ -423,10 +435,14 @@ class _DailyChallengeCard extends StatelessWidget {
               Align(
                 alignment: AlignmentDirectional.centerEnd,
                 child: TextButton.icon(
-                  onPressed: onTap,
-                  icon: const Icon(Icons.play_arrow),
+                  onPressed: unavailable ? onRetry : onTap,
+                  icon: Icon(unavailable ? Icons.refresh : Icons.play_arrow),
                   label: Text(
-                    playedToday ? 'View challenge status' : 'Play challenge',
+                    unavailable
+                        ? 'Retry'
+                        : playedToday
+                        ? 'View challenge status'
+                        : 'Play challenge',
                   ),
                 ),
               ),

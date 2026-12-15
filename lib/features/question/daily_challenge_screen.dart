@@ -8,6 +8,7 @@ import 'package:provider/single_child_widget.dart';
 import '../../app/router/route_names.dart';
 import '../../app/session/player_session.dart';
 import '../../core/errors/app_exception.dart';
+import '../../core/widgets/loading_state_widget.dart';
 import '../../domain/models/daily_challenge.dart';
 import '../../domain/models/game_config.dart';
 import '../../domain/models/game_mode.dart';
@@ -166,9 +167,9 @@ class _DailyChallengeScreenState extends State<DailyChallengeScreen> {
     switch (_state) {
       case _DailyState.loading:
         return const Scaffold(
-          body: Center(
+          body: LoadingStateWidget(
             key: Key('daily-challenge-loading'),
-            child: CircularProgressIndicator(),
+            message: 'Loading daily challenge...',
           ),
         );
       case _DailyState.played:

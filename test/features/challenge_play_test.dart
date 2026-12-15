@@ -82,6 +82,7 @@ void main() {
       find.text('You have already played this challenge.'),
       findsOneWidget,
     );
+    expect(find.text('Retry'), findsOneWidget);
   });
 
   testWidgets('a challenge sent by me cannot be played by me', (tester) async {

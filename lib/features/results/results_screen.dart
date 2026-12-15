@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import '../../app/router/route_names.dart';
 import '../../core/responsive/responsive_layout.dart';
+import '../../core/widgets/loading_state_widget.dart';
 import '../../domain/models/match.dart';
 import '../../services/voice/command_parser.dart';
 import '../challenges/challenge_builder.dart';
@@ -86,7 +87,7 @@ class ResultsScreen extends StatelessWidget {
   Widget _buildBody(BuildContext context, ResultsViewModel viewModel) {
     switch (viewModel.loadState) {
       case ResultsLoadState.loading:
-        return const Center(child: CircularProgressIndicator());
+        return const LoadingStateWidget(message: 'Loading results...');
       case ResultsLoadState.error:
         return GameErrorView(
           message: viewModel.errorMessage ?? 'Something went wrong.',
