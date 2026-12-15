@@ -48,16 +48,17 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
-  test('real mode provides Firebase auth and profiles, and no fakes', () {
+  test('real mode provides the Firebase repositories, and no fakes', () {
     final providers = socialProviders(
       useFakes: false,
       bindings: const ProviderBindings.empty(),
     );
-    expect(providers, hasLength(5));
+    expect(providers, hasLength(6));
     expect(providers[0], isA<Provider<AuthRepository>>());
     expect(providers[1], isA<Provider<ProfileRepository>>());
     expect(providers[2], isA<Provider<LeaderboardRepository>>());
     expect(providers[3], isA<Provider<ChallengeRepository>>());
-    expect(providers[4], isA<ChangeNotifierProvider<PlayerSession>>());
+    expect(providers[4], isA<Provider<SharedPackRemote>>());
+    expect(providers[5], isA<ChangeNotifierProvider<PlayerSession>>());
   });
 }

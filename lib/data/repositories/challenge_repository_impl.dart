@@ -3,9 +3,9 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import '../../core/errors/app_exception.dart';
 import '../../domain/models/challenge.dart';
 import '../../domain/models/game_result.dart';
-import '../../domain/models/question_copy.dart';
 import '../../domain/repositories/challenge_repository.dart';
 import '../remote/firebase/firestore_paths.dart';
+import '../remote/firebase/question_copy_codec.dart';
 
 /// [ChallengeRepository] on Firestore. Owner: Member D.
 ///
@@ -94,7 +94,7 @@ class ChallengeRepositoryImpl implements ChallengeRepository {
         'fromNickname': challenge.fromNickname,
         'toUid': challenge.toUid,
         'toNickname': challenge.toNickname,
-        'questions': challenge.questions.map(_questionMap).toList(),
+        'questions': challenge.questions.map(QuestionCopyCodec.toMap).toList(),
         'categoryName': challenge.categoryName,
         'difficulty': challenge.difficulty,
         'fromResult': _resultMap(challenge.fromResult),
@@ -110,9 +110,7 @@ class ChallengeRepositoryImpl implements ChallengeRepository {
 
   static Challenge _challengeFrom(DocumentSnapshot<Map<String, dynamic>> snap) {
     final data = snap.data() ?? const <String, dynamic>{};
-    final questions = (data['questions'] as List<dynamic>? ?? const [])
-        .map((item) => _questionFrom(item as Map<String, dynamic>))
-        .toList();
+    final questions = QuestionCopyCodec.listFrom(data['questions']);
     return Challenge(
       challengeId: data['challengeId'] as String? ?? snap.id,
       fromUid: data['fromUid'] as String? ?? '',
@@ -135,29 +133,6 @@ class ChallengeRepositoryImpl implements ChallengeRepository {
           : _date(data['completedAt']),
     );
   }
-
-  static Map<String, Object?> _questionMap(QuestionCopy question) =>
-      <String, Object?>{
-        'id': question.id,
-        'text': question.text,
-        'options': question.options,
-        'correctIndex': question.correctIndex,
-        'categoryId': question.categoryId,
-        'categoryName': question.categoryName,
-        'difficulty': question.difficulty,
-      };
-
-  static QuestionCopy _questionFrom(Map<String, dynamic> data) => QuestionCopy(
-    id: data['id'] as String? ?? '',
-    text: data['text'] as String? ?? '',
-    options: (data['options'] as List<dynamic>? ?? const <dynamic>[])
-        .map((option) => option as String)
-        .toList(),
-    correctIndex: (data['correctIndex'] as num?)?.toInt() ?? 0,
-    categoryId: (data['categoryId'] as num?)?.toInt(),
-    categoryName: data['categoryName'] as String?,
-    difficulty: data['difficulty'] as String?,
-  );
 
   static Map<String, Object?> _resultMap(GameResult result) =>
       <String, Object?>{
