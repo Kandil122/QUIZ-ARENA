@@ -23,7 +23,9 @@ import '../../services/notifications/challenge_notifier.dart';
 import '../../services/notifications/fake_notification_gateway.dart';
 import '../../services/notifications/flutter_notification_gateway.dart';
 import '../../services/notifications/notification_service.dart';
+import '../../services/notifications/reminder_scheduler.dart';
 import '../../services/notifications/seen_challenges_store.dart';
+import '../../services/notifications/streak_store.dart';
 import '../session/player_session.dart';
 import 'provider_bindings.dart';
 
@@ -63,6 +65,13 @@ List<SingleChildWidget> _socialFakes() => <SingleChildWidget>[
     ),
     dispose: (_, notifier) => unawaited(notifier.stop()),
   ),
+  Provider<ReminderScheduler>(
+    create: (context) => ReminderScheduler(
+      notifications: context.read<NotificationService>(),
+      store: InMemoryStreakStore(),
+      profiles: context.read<ProfileRepository>(),
+    ),
+  ),
 ];
 
 /// The Firebase versions, added one by one in D-07 to D-14 and switched on
@@ -96,6 +105,13 @@ List<SingleChildWidget> _socialReal() => <SingleChildWidget>[
       store: SharedPreferencesSeenChallengesStore(),
     ),
     dispose: (_, notifier) => unawaited(notifier.stop()),
+  ),
+  Provider<ReminderScheduler>(
+    create: (context) => ReminderScheduler(
+      notifications: context.read<NotificationService>(),
+      store: SharedPreferencesStreakStore(),
+      profiles: context.read<ProfileRepository>(),
+    ),
   ),
 ];
 
