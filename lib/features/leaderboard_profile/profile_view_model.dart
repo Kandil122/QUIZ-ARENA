@@ -34,6 +34,7 @@ class Loadable<T> {
 ///
 /// - Stats: the player's `profiles/{uid}` document, kept live.
 /// - History: their local matches (C's [MatchRepository]), newest first.
+/// - Accuracy: their local answers per category, for the chart.
 /// - Challenges: sent and received, kept live.
 ///
 /// [uid] is null when nobody is signed in. Guests ([isGuest]) have local
@@ -50,6 +51,7 @@ class ProfileViewModel extends ChangeNotifier {
   }) {
     if (uid == null) return;
     unawaited(loadHistory());
+    unawaited(loadAccuracy());
     unawaited(_loadCategoryNames());
     if (!isGuest) {
       _listenProfile();
@@ -69,6 +71,7 @@ class ProfileViewModel extends ChangeNotifier {
 
   Loadable<PlayerProfile?> _profile = const Loadable.loading();
   Loadable<List<Match>> _history = const Loadable.loading();
+  Loadable<List<CategoryAccuracy>> _accuracy = const Loadable.loading();
   Loadable<List<Challenge>> _incoming = const Loadable.loading();
   Loadable<List<Challenge>> _sent = const Loadable.loading();
   Map<int, String> _categoryNames = const {};
@@ -83,6 +86,10 @@ class ProfileViewModel extends ChangeNotifier {
 
   Loadable<PlayerProfile?> get profile => _profile;
   Loadable<List<Match>> get history => _history;
+
+  /// Accuracy per category from C's local stats query (C-14), for the
+  /// chart on the stats tab.
+  Loadable<List<CategoryAccuracy>> get accuracy => _accuracy;
   Loadable<List<Challenge>> get incoming => _incoming;
   Loadable<List<Challenge>> get sent => _sent;
 
@@ -100,6 +107,22 @@ class ProfileViewModel extends ChangeNotifier {
       _history = Loadable.loaded(list);
     } catch (error) {
       _history = Loadable.failed(AppException.fromError(error).message);
+    }
+    _notify();
+  }
+
+  Future<void> loadAccuracy() async {
+    final id = uid;
+    if (id == null) return;
+    _accuracy = const Loadable.loading();
+    _notify();
+    try {
+      final stats = await matches.getAccuracyStats(id);
+      _accuracy = Loadable.loaded(
+        stats.where((stat) => stat.answered > 0).toList(),
+      );
+    } catch (error) {
+      _accuracy = Loadable.failed(AppException.fromError(error).message);
     }
     _notify();
   }
