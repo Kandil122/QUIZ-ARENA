@@ -19,7 +19,10 @@ GoRouter createAppRouter({
         onToggleTheme: onToggleTheme,
         settingsViewModel: settingsViewModel,
       ),
-      ...gameRoutes(onToggleTheme: onToggleTheme),
+      ...gameRoutes(
+        onToggleTheme: onToggleTheme,
+        settingsViewModel: settingsViewModel,
+      ),
       ...dataRoutes(onToggleTheme: onToggleTheme),
       ...socialRoutes(
         onToggleTheme: onToggleTheme,

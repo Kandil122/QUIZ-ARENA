@@ -10,6 +10,8 @@ import '../../domain/repositories/challenge_repository.dart';
 import '../../domain/repositories/match_repository.dart';
 import '../../domain/repositories/profile_repository.dart';
 import '../../domain/repositories/question_cache_dao.dart';
+import '../../services/voice/command_parser.dart';
+import '../game_shared/voice_mic_button.dart';
 import 'profile_view_model.dart';
 import 'widgets/profile_challenges_tab.dart';
 import 'widgets/profile_header.dart';
@@ -109,6 +111,22 @@ class _ProfileViewState extends State<ProfileView>
     ),
   };
 
+  /// B-15: "history" and "my challenges" open those two tabs.
+  List<VoiceCommand> _voiceCommands() => <VoiceCommand>[
+    VoiceCommand(
+      phrases: const <String>['stats', 'statistics'],
+      action: () => _tabs.animateTo(ProfileTab.stats.index),
+    ),
+    VoiceCommand(
+      phrases: const <String>['history', 'match history'],
+      action: () => _tabs.animateTo(ProfileTab.history.index),
+    ),
+    VoiceCommand(
+      phrases: const <String>['my challenges', 'challenges'],
+      action: () => _tabs.animateTo(ProfileTab.challenges.index),
+    ),
+  ];
+
   @override
   Widget build(BuildContext context) {
     final wide = isWideLayout(context);
@@ -121,7 +139,10 @@ class _ProfileViewState extends State<ProfileView>
   Widget _buildPhone() {
     return Scaffold(
       key: const Key('profile-phone'),
-      appBar: AppBar(title: const Text('Profile')),
+      appBar: AppBar(
+        title: const Text('Profile'),
+        actions: <Widget>[VoiceMicButton(commands: _voiceCommands())],
+      ),
       body: SafeArea(
         top: false,
         child: Column(
@@ -160,7 +181,10 @@ class _ProfileViewState extends State<ProfileView>
     final selected = ProfileTab.values[_tabs.index];
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Profile')),
+      appBar: AppBar(
+        title: const Text('Profile'),
+        actions: <Widget>[VoiceMicButton(commands: _voiceCommands())],
+      ),
       body: SafeArea(
         top: false,
         child: Row(

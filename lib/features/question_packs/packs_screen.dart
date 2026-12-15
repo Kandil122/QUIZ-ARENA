@@ -9,6 +9,8 @@ import '../../core/widgets/empty_state_widget.dart';
 import '../../core/widgets/error_state_widget.dart';
 import '../../core/widgets/loading_state_widget.dart';
 import '../../domain/models/question_pack.dart';
+import '../../services/voice/command_parser.dart';
+import '../game_shared/voice_mic_button.dart';
 import 'pack_actions.dart';
 import 'packs_view_model.dart';
 import 'widgets/pack_detail_pane.dart';
@@ -28,6 +30,25 @@ class PacksScreen extends StatelessWidget {
   final PackNavigation navigation;
   final ValueChanged<Brightness>? onToggleTheme;
 
+  /// B-15: "new pack" and "play" with the name of a pack.
+  List<VoiceCommand> _voiceCommands(PacksViewModel viewModel) {
+    final commands = <VoiceCommand>[
+      VoiceCommand(
+        phrases: const <String>['new pack', 'create pack'],
+        action: navigation.onCreate,
+      ),
+    ];
+    for (final pack in viewModel.allPacks) {
+      commands.add(
+        VoiceCommand(
+          phrases: <String>['play ${pack.title}'],
+          action: () => navigation.onPlay(pack),
+        ),
+      );
+    }
+    return commands;
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -38,6 +59,7 @@ class PacksScreen extends StatelessWidget {
       appBar: AppBar(
         title: const Text('Question packs'),
         actions: <Widget>[
+          VoiceMicButton(commands: _voiceCommands(viewModel)),
           if (navigation.onImport != null)
             IconButton(
               tooltip: 'Import a pack by code',

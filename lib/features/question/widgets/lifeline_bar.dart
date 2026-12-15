@@ -9,12 +9,16 @@ class LifelineBar extends StatelessWidget {
     required this.viewModel,
     required this.onSpeak,
     required this.onListen,
+    this.listening = false,
     super.key,
   });
 
   final GameViewModel viewModel;
   final VoidCallback onSpeak;
   final VoidCallback onListen;
+
+  /// True while the microphone is listening.
+  final bool listening;
 
   @override
   Widget build(BuildContext context) {
@@ -46,8 +50,8 @@ class LifelineBar extends StatelessWidget {
         ),
         IconButton.filledTonal(
           onPressed: onListen,
-          tooltip: 'Answer by voice',
-          icon: const Icon(Icons.mic),
+          tooltip: listening ? 'Stop listening' : 'Answer by voice',
+          icon: Icon(listening ? Icons.hearing : Icons.mic),
         ),
       ],
     );

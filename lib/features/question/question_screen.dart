@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
@@ -10,17 +12,23 @@ import '../game_shared/theme_toggle_button.dart';
 import '../game_shared/wide_fallback.dart';
 import 'game_view_model.dart';
 import 'hand_off_view.dart';
+import 'question_voice.dart';
 import 'widgets/answer_options.dart';
 import 'widgets/lifeline_bar.dart';
 import 'widgets/question_card.dart';
 import 'widgets/question_status_bar.dart';
 
 /// Question: the question, 4 answers, countdown, score, streak and the
-/// lifelines. Voice buttons are placeholders until B-12 and B-13.
+/// lifelines. The speaker button reads the question aloud (B-12) and the
+/// microphone button takes the answer by voice (B-13).
 class QuestionScreen extends StatelessWidget {
-  const QuestionScreen({this.onToggleTheme, super.key});
+  const QuestionScreen({this.onToggleTheme, this.voice, super.key});
 
   final ValueChanged<Brightness>? onToggleTheme;
+
+  /// The voice of the screen. When it is null the voice buttons only show
+  /// that voice is not available.
+  final QuestionVoice? voice;
 
   @override
   Widget build(BuildContext context) {
@@ -48,37 +56,68 @@ class QuestionScreen extends StatelessWidget {
           onRetry: viewModel.load,
         );
       case GameLoadState.ready:
-        if (viewModel.isHandOff) {
-          return HandOffView(
-            playerName: viewModel.playerName,
-            onReady: viewModel.confirmHandOff,
-          );
-        }
-        void onSpeak() => _showSoon(context, 'Reading aloud comes later.');
-        void onListen() => _showSoon(context, 'Voice answers come later.');
-        void onFinish() {
-          final matchId = viewModel.resultsMatchId;
-          if (matchId != null) context.go(resultsLocation(matchId));
-        }
-        final phone = _PhoneBody(
+        final voice = this.voice;
+        if (voice == null) return _buildReady(context, viewModel, null);
+        // The voice tells the screen when it starts or stops listening.
+        return ListenableBuilder(
+          listenable: voice,
+          builder: (context, child) => _buildReady(context, viewModel, voice),
+        );
+    }
+  }
+
+  Widget _buildReady(
+    BuildContext context,
+    GameViewModel viewModel,
+    QuestionVoice? voice,
+  ) {
+    if (viewModel.isHandOff) {
+      return HandOffView(
+        playerName: viewModel.playerName,
+        onReady: viewModel.confirmHandOff,
+      );
+    }
+    void onSpeak() {
+      if (voice == null) {
+        _showSoon(context, 'Reading aloud is not available.');
+      } else {
+        unawaited(voice.readAloud());
+      }
+    }
+
+    void onListen() {
+      if (voice == null) {
+        _showSoon(context, 'Voice answers are not available.');
+      } else {
+        unawaited(voice.listen());
+      }
+    }
+
+    void onFinish() {
+      final matchId = viewModel.resultsMatchId;
+      if (matchId != null) context.go(resultsLocation(matchId));
+    }
+
+    final phone = _PhoneBody(
+      viewModel: viewModel,
+      voice: voice,
+      onSpeak: onSpeak,
+      onListen: onListen,
+      onFinish: onFinish,
+    );
+    return ResponsiveLayout(
+      phone: phone,
+      wide: WideOrFallback(
+        wide: _WideBody(
           viewModel: viewModel,
+          voice: voice,
           onSpeak: onSpeak,
           onListen: onListen,
           onFinish: onFinish,
-        );
-        return ResponsiveLayout(
-          phone: phone,
-          wide: WideOrFallback(
-            wide: _WideBody(
-              viewModel: viewModel,
-              onSpeak: onSpeak,
-              onListen: onListen,
-              onFinish: onFinish,
-            ),
-            fallback: phone,
-          ),
-        );
-    }
+        ),
+        fallback: phone,
+      ),
+    );
   }
 
   void _showSoon(BuildContext context, String message) {
@@ -90,12 +129,14 @@ class QuestionScreen extends StatelessWidget {
 class _PhoneBody extends StatelessWidget {
   const _PhoneBody({
     required this.viewModel,
+    required this.voice,
     required this.onSpeak,
     required this.onListen,
     required this.onFinish,
   });
 
   final GameViewModel viewModel;
+  final QuestionVoice? voice;
   final VoidCallback onSpeak;
   final VoidCallback onListen;
   final VoidCallback onFinish;
@@ -123,7 +164,9 @@ class _PhoneBody extends StatelessWidget {
                 viewModel: viewModel,
                 onSpeak: onSpeak,
                 onListen: onListen,
+                listening: voice?.isListening ?? false,
               ),
+              VoiceMessage(message: voice?.message),
             ],
           ),
         ),
@@ -147,12 +190,14 @@ class _PhoneBody extends StatelessWidget {
 class _WideBody extends StatelessWidget {
   const _WideBody({
     required this.viewModel,
+    required this.voice,
     required this.onSpeak,
     required this.onListen,
     required this.onFinish,
   });
 
   final GameViewModel viewModel;
+  final QuestionVoice? voice;
   final VoidCallback onSpeak;
   final VoidCallback onListen;
   final VoidCallback onFinish;
@@ -188,7 +233,9 @@ class _WideBody extends StatelessWidget {
                       viewModel: viewModel,
                       onSpeak: onSpeak,
                       onListen: onListen,
+                      listening: voice?.isListening ?? false,
                     ),
+                    VoiceMessage(message: voice?.message),
                   ],
                 ),
               ),
@@ -206,6 +253,28 @@ class _WideBody extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// A short help line under the voice buttons. It shows nothing when there
+/// is no message.
+class VoiceMessage extends StatelessWidget {
+  const VoiceMessage({required this.message, super.key});
+
+  final String? message;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = message;
+    if (text == null) return const SizedBox.shrink();
+    return Padding(
+      padding: EdgeInsets.only(top: context.spacing.sm),
+      child: Text(
+        text,
+        key: const ValueKey<String>('voice-message'),
+        textAlign: TextAlign.center,
+      ),
     );
   }
 }
